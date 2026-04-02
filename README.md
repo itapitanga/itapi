@@ -1,7 +1,6 @@
 # itapi
 
 A lightweight, fast desktop text editor built with Ruby and GTK3.  
-Inspired by the visual design of Cursor/Zed with VS Code-style keyboard shortcuts.
 
 ## Option A — AppImage (recommended, no Ruby required)
 
