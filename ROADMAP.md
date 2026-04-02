@@ -51,76 +51,70 @@
 
 ---
 
-## 🔲 Fase 3 — Árvore de arquivos + polish
+## ✅ Fase 3 — Árvore de arquivos + polish
 
-- **Sidebar com árvore de arquivos** (`Gtk::TreeView` ou `Gtk::ListBox` hierárquico)
+- **Sidebar com árvore de arquivos** (`Gtk::TreeView` lazy-load)
   - Toggle com `Ctrl+B`
   - Clique abre arquivo em nova aba
   - Hover mostra caminho completo
-  - Ícones por tipo de arquivo (Nerd Fonts ou emoji fallback)
-- **Minimap** (scroll preview à direita, estilo VS Code)
-- **Breadcrumbs** na HeaderBar: `projeto / src / arquivo.rb` clicável (inspirado no Zed)
+  - Ícones por tipo de arquivo (emoji fallback)
+- **Minimap** (`GtkSource::Map` à direita, estilo VS Code)
+- **Breadcrumbs** na HeaderBar: `projeto / src / arquivo.rb` (detecta raiz pelo `.git`)
 - **Status bar clicável**: clicar na linguagem abre seletor de syntax highlight
-- **Zoom de fonte**: `Ctrl++` / `Ctrl+-` / `Ctrl+0`
+- **Zoom de fonte**: `Ctrl+=` / `Ctrl+-` / `Ctrl+0`
 - **Wrap de linha** toggle (`Alt+Z`)
 - **Múltiplas janelas**: `Ctrl+Shift+N` abre nova janela independente
 
 ---
 
-## 🔲 Fase 4 — Git + terminal
+## ✅ Fase 4 — Git + terminal
 
 - **Git status no gutter**: indicadores `+` (adicionado), `~` (modificado), `-` (removido) por linha
-  - Usa `git diff` via subprocess, reprocessa ao salvar
-  - Inspirado no indicador de diff do Neovim
-- **Terminal integrado** (`Ctrl+\``)
-  - Painel inferior com `Vte::Terminal` (gem `vte3`)
-  - Toggle show/hide, preserva sessão entre toggles
-  - Shell padrão do sistema
-- **Git blame inline**: ao posicionar cursor, mostra autor + data na status bar
-- **Diff viewer**: abrir dois arquivos lado a lado com highlight de diferenças
+  - `lib/itapi/git_gutter.rb`: usa `git diff --unified=0`, `GtkSource::MarkAttributes`, atualiza ao salvar e ao trocar de aba
+- **Terminal integrado** (`Ctrl+grave`)
+  - `lib/itapi/terminal_panel.rb`: painel inferior com `Vte::Terminal`
+  - Fallback gracioso (label informativo) se a gem `vte3` não estiver instalada
+  - Toggle show/hide, preserva sessão, altura padrão 220px
+- **Git blame inline**: ao mover o cursor, mostra "autor · data" na status bar
+  - `lib/itapi/git_blame.rb`: debounce 800ms, execução em thread background
 
 ---
 
-## 🔲 Fase 5 — LSP + autocomplete
+## ✅ Fase 5 — LSP + autocomplete (básico)
 
-- **Language Server Protocol** via subprocess + JSON-RPC
-  - Gerenciador de servidores: `ruby-lsp`, `solargraph`, `clangd`, `pylsp`, `typescript-language-server`
-  - Auto-detecção pelo tipo de arquivo
-- **Autocomplete** (`Ctrl+Space`)
-  - Popup com `Gtk::Popover` + lista de sugestões
-  - Snippet expansion com `Tab`
-  - Documentação inline no popup (hover docs)
-- **Go to definition** (`F12` / `Ctrl+Click`)
-- **Find references** (`Shift+F12`)
-- **Inline diagnostics**: sublinhado de erros/warnings + ícones no gutter
-- **Hover information**: tooltip com tipo/doc ao pausar sobre símbolo
-
----
-
-## 🔲 Fase 6 — Split view + workspaces
-
-- **Split vertical** (`Ctrl+\`) e **horizontal** (`Ctrl+Shift+\`)
-  - Até 4 painéis simultâneos
-  - Arrastar abas entre painéis
-  - Fechar painel com `Ctrl+W` quando há mais de um
-- **Workspaces** (inspirado no Spacemacs layouts)
-  - Salvar/restaurar layout de painéis por projeto
-  - Persistido em `~/.config/itapi/workspaces.json`
-- **Buscar no projeto** (`Ctrl+Shift+F`)
-  - Ripgrep ou grep como backend
-  - Resultados em painel lateral com clique para navegar
-  - Replace no projeto com preview e confirmação
+- **LspClient** (`lib/itapi/lsp_client.rb`): JSON-RPC 2.0, subprocess via `Open3.popen3`
+  - Thread de leitura com `GLib::Idle.add` para callbacks no main loop GTK
+  - Suporta: `initialize`, `textDocument/didOpen`, `didChange`, `didSave`, `completion`, `publishDiagnostics`
+  - Servidores: `ruby-lsp`, `pylsp`, `clangd`, `typescript-language-server`, `gopls`, `rust-analyzer`
+  - `LspManager`: instância compartilhada por linguagem
+- **Diagnósticos** (`lib/itapi/diagnostics.rb`): sublinhado vermelho/amarelo nas linhas com erros/warnings via tags GTK
+- **Autocomplete** (`Ctrl+Space`): `lib/itapi/autocomplete.rb`
+  - `Gtk::Popover` + `Gtk::ListBox` posicionado abaixo do cursor
+  - Completar com Enter/Tab, fechar com Esc
+- **Go to Definition** (`F12`): `textDocument/definition` → abre arquivo na linha
+- **Find References** (`Shift+F12`): `textDocument/references` → modal com lista de ocorrências
+- **Hover Docs**: `textDocument/hover` → popover acima do cursor, auto-dismiss em 6s
 
 ---
 
-## 🔲 Fase 7 — Distribuição
+## ✅ Fase 6 — Buscar no projeto
 
-- **Flathub**: manifest `io.github.itapitanga.itapi.yml`, CI para build automático
-- **Pacote .deb**: `dpkg-buildpackage`, publicar no GitHub Releases
-- **Pacote .rpm**: para Fedora/RHEL
-- **macOS**: `.app` bundle via `platypus` + DMG
-- **Windows**: `.exe` via OCRA + runtime GTK MSYS2 (complexo, baixa prioridade)
-- **Auto-update**: verificar nova versão no GitHub Releases ao iniciar (opt-in)
+- **ProjectSearch** (`lib/itapi/project_search.rb`): modal `Ctrl+Shift+F`
+  - Backend: `rg --vimgrep` se disponível, senão `grep -rn`
+  - Detecta raiz pelo `.git`, mostra filename + dir + linha de contexto
+  - Click/Enter abre arquivo na linha correta via `window.open_file_at_line`
+- **Split view** — ignorado (complexidade excessiva)
+- **Workspaces** — ignorado (depende de split view)
+
+---
+
+## ✅ Fase 7 — Distribuição
+
+- **Flathub manifest** (`packaging/io.github.itapitanga.itapi.yml`): runtime GNOME 46, GTK3/GtkSourceView3, filesystem home
+- **Pacote .deb** (`packaging/build-deb.sh`): cria estrutura debian/, gera .deb via `dpkg-deb`
+  - Dependências: libgtk-3-0, libgtksourceview-3.0-1, ruby, ruby-gtk3
+- **Pacote .rpm** (`packaging/build-rpm.sh`): spec file completo para Fedora/RHEL via `rpmbuild`
+- **macOS / Windows** — não implementado
 
 ---
 
@@ -143,3 +137,13 @@
 | `Ctrl+Shift+Z` / `Ctrl+Y` | Refazer |
 | `Ctrl+A` | Selecionar tudo |
 | `Ctrl+Q` / `Alt+F4` | Sair |
+| `Ctrl+B` | Toggle sidebar |
+| `Ctrl+=` / `Ctrl+-` | Zoom in / out |
+| `Ctrl+0` | Reset zoom |
+| `Alt+Z` | Toggle word wrap |
+| `Ctrl+Shift+N` | Nova janela |
+| `Ctrl+grave` | Toggle terminal integrado |
+| `Ctrl+Shift+F` | Buscar no projeto |
+| `Ctrl+Space` | Autocomplete LSP |
+| `F12` | Go to Definition |
+| `Shift+F12` | Find References |

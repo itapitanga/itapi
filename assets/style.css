@@ -1,4 +1,4 @@
-/* itapi — application stylesheet (Phase 2) */
+/* itapi — application stylesheet (Phase 3) */
 
 /* ── Editor area ─────────────────────────────────────────────────────────── */
 
@@ -69,6 +69,13 @@ headerbar .header-filename {
   color: #ffffff;
 }
 
+/* Breadcrumbs label (replaces plain filename) */
+.breadcrumbs {
+  font-size: 12px;
+  color: #cccccc;
+  font-family: "Monospace";
+}
+
 headerbar button.suggested-action {
   background-color: #0e639c;
   color: #ffffff;
@@ -101,6 +108,22 @@ headerbar button:hover {
   color: #ffffff;
   font-size: 12px;
   font-family: "Monospace";
+}
+
+/* Clickable language button inside status bar */
+.status-lang-btn {
+  background-color: transparent;
+  color: #ffffff;
+  border: none;
+  border-radius: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  font-family: "Monospace";
+  min-height: 0;
+}
+
+.status-lang-btn:hover {
+  background-color: rgba(255, 255, 255, 0.15);
 }
 
 /* ── Find bar ────────────────────────────────────────────────────────────── */
@@ -214,6 +237,28 @@ headerbar button:hover {
   font-family: "Monospace";
 }
 
+/* ── File tree sidebar ───────────────────────────────────────────────────── */
+
+.file-tree-scroll {
+  background-color: #252526;
+  border-right: 1px solid #3c3c3c;
+}
+
+.file-tree {
+  background-color: #252526;
+  color: #cccccc;
+  font-size: 13px;
+}
+
+.file-tree:selected {
+  background-color: #094771;
+  color: #ffffff;
+}
+
+.file-tree row:hover:not(:selected) {
+  background-color: #2a2d2e;
+}
+
 /* ── Scrollbars ──────────────────────────────────────────────────────────── */
 
 scrollbar {
@@ -236,4 +281,73 @@ scrollbar slider:hover {
 textview text selection {
   background-color: #264f78;
   color: inherit;
+}
+
+/* ── Git blame label (status bar) ────────────────────────────────────────── */
+
+.status-blame-label {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  font-family: "Monospace";
+  font-style: italic;
+}
+
+/* ── Terminal panel ──────────────────────────────────────────────────────── */
+
+.terminal-panel {
+  background-color: #1e1e1e;
+  border-top: 1px solid #3c3c3c;
+  min-height: 32px;
+}
+
+.terminal-fallback-label {
+  color: #888888;
+  font-size: 12px;
+  font-family: "Monospace";
+}
+
+/* ── Autocomplete popup ──────────────────────────────────────────────────── */
+
+.autocomplete-list {
+  background-color: #252526;
+  border: 1px solid #454545;
+}
+
+.autocomplete-row {
+  background-color: transparent;
+  color: #cccccc;
+  border-bottom: 1px solid #2d2d2d;
+}
+
+.autocomplete-row:selected,
+.autocomplete-row:focus {
+  background-color: #094771;
+  color: #ffffff;
+}
+
+.autocomplete-row:hover:not(:selected) {
+  background-color: #2a2d2e;
+}
+
+.autocomplete-kind {
+  color: #888888;
+  font-size: 11px;
+  font-family: "Monospace";
+}
+
+/* ── Project search result text ──────────────────────────────────────────── */
+
+.search-result-text {
+  color: #a0a0a0;
+  font-size: 11px;
+  font-family: "Monospace";
+}
+
+/* ── LSP hover doc popup ─────────────────────────────────────────────────── */
+
+.hover-doc-label {
+  color: #d4d4d4;
+  font-size: 12px;
+  font-family: "Monospace";
+  background-color: #252526;
 }

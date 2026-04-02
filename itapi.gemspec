@@ -26,4 +26,5 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "gtk3",          "~> 4.3"
   spec.add_dependency "gtksourceview3","~> 4.3"
+  spec.add_dependency "vte3",          "~> 4.3"
 end

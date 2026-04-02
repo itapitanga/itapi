@@ -2,19 +2,24 @@
 
 module Itapi
   class Editor
-    attr_reader :view, :buffer, :current_language
-
-    FONT        = "Monospace 13"
-    INDENT_SIZE = 2
+    FONT_NAME         = "Monospace"
+    FONT_SIZE_DEFAULT = 13
+    FONT_SIZE_MIN     = 7
+    FONT_SIZE_MAX     = 32
+    INDENT_SIZE       = 2
 
     # Preferred source-view color schemes, tried in order
     COLOR_SCHEMES = %w[Adwaita-dark classic-dark cobalt oblivion].freeze
 
+    attr_reader :view, :buffer, :current_language, :font_size
+
     def initialize
-      @buffer = GtkSource::Buffer.new
-      @view   = GtkSource::View.new
-      @view.buffer = @buffer
+      @buffer       = GtkSource::Buffer.new
+      @view         = GtkSource::View.new
+      @view.buffer  = @buffer
       @current_language = nil
+      @font_size    = FONT_SIZE_DEFAULT
+      @wrap_enabled = false
 
       configure_view
       configure_buffer
@@ -39,28 +44,44 @@ module Itapi
       end
     end
 
+    # ── Font zoom ────────────────────────────────────────────────────────────
+
+    def set_font_size(size)
+      @font_size = size.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX)
+      @view.override_font(Pango::FontDescription.new("#{FONT_NAME} #{@font_size}"))
+    end
+
+    def zoom_in  = set_font_size(@font_size + 1)
+    def zoom_out = set_font_size(@font_size - 1)
+    def zoom_reset = set_font_size(FONT_SIZE_DEFAULT)
+
+    # ── Word wrap ────────────────────────────────────────────────────────────
+
+    def wrap_enabled? = @wrap_enabled
+
+    def toggle_wrap
+      @wrap_enabled = !@wrap_enabled
+      @view.wrap_mode = @wrap_enabled ? :word_char : :none
+    end
+
     private
 
     def configure_view
-      @view.show_line_numbers     = true
-      @view.highlight_current_line = true
-      @view.auto_indent           = true
+      @view.show_line_numbers              = true
+      @view.highlight_current_line        = true
+      @view.auto_indent                   = true
       @view.insert_spaces_instead_of_tabs = true
-      @view.tab_width             = INDENT_SIZE
-      @view.indent_width          = INDENT_SIZE
-      # Smooth pixel-by-pixel scrolling (GTK3 default is line-based)
-      @view.pixels_above_lines    = 0
-      @view.pixels_below_lines    = 0
-
-      # Monospace font
-      font_desc = Pango::FontDescription.new(FONT)
-      @view.override_font(font_desc)
+      @view.tab_width                     = INDENT_SIZE
+      @view.indent_width                  = INDENT_SIZE
+      @view.pixels_above_lines            = 0
+      @view.pixels_below_lines            = 0
+      @view.wrap_mode                     = :none
+      @view.override_font(Pango::FontDescription.new("#{FONT_NAME} #{FONT_SIZE_DEFAULT}"))
     end
 
     def configure_buffer
-      # Enable undo/redo history
-      @buffer.highlight_syntax    = true
-      @buffer.highlight_matching_brackets = true
+      @buffer.highlight_syntax             = true
+      @buffer.highlight_matching_brackets  = true
     end
 
     def apply_color_scheme

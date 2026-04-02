@@ -14,10 +14,14 @@ module Itapi
     # on_switch: called with the new TabEntry whenever the active tab changes.
     attr_writer :on_switch
 
+    # Applied to every new editor when set (keeps zoom consistent across tabs).
+    attr_accessor :default_font_size
+
     def initialize(window)
-      @window  = window
-      @entries = []
-      @on_switch = nil
+      @window           = window
+      @entries          = []
+      @on_switch        = nil
+      @default_font_size = nil
 
       @notebook = Gtk::Notebook.new
       @notebook.scrollable  = true
@@ -47,8 +51,13 @@ module Itapi
       end
     end
 
+    def each_editor(&block)
+      @entries.each { |e| block.call(e.editor) }
+    end
+
     def new_tab(path: nil)
       editor = Editor.new
+      editor.set_font_size(@default_font_size) if @default_font_size
       entry  = TabEntry.new(editor: editor, file_manager: nil, name_label: nil)
 
       # The lambda captures `entry` — safe because modified-changed fires only
@@ -60,9 +69,14 @@ module Itapi
         end
       end
 
+      on_saved = lambda do |path|
+        @window.on_file_saved(editor, path) if @window.respond_to?(:on_file_saved)
+      end
+
       fm = FileManager.new(
         @window, editor,
         on_modified:   on_modified,
+        on_saved:      on_saved,
         recent_files:  RecentFiles
       )
       entry.file_manager = fm
@@ -70,9 +84,9 @@ module Itapi
       name_label, tab_widget = build_tab_widget(entry)
       entry.name_label = name_label
 
+      @entries << entry
       @notebook.append_page(editor.scrolled_widget, tab_widget)
       @notebook.set_tab_reorderable(editor.scrolled_widget, true)
-      @entries << entry
 
       editor.scrolled_widget.show_all
       @notebook.current_page = @entries.length - 1

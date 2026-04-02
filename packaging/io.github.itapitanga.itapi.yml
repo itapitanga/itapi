@@ -1,0 +1,71 @@
+app-id: io.github.itapitanga.itapi
+runtime: org.gnome.Platform
+runtime-version: "46"
+sdk: org.gnome.Sdk
+command: itapi
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --filesystem=home
+  - --filesystem=xdg-config/itapi:create
+  - --talk-name=org.freedesktop.portal.FileChooser
+  - --env=ITAPI_FLATPAK=1
+
+modules:
+  # ── Ruby 3.3 ──────────────────────────────────────────────────────────────
+  - name: ruby
+    buildsystem: autotools
+    config-opts:
+      - --enable-shared
+      - --disable-install-doc
+      - --with-opt-dir=/app
+    sources:
+      - type: archive
+        url: https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.0.tar.gz
+        sha256: 96518814d9832bece92a85415a819d4893b307db5921ae1f0f751a9a89a56b7d
+
+  # ── GtkSourceView3 ────────────────────────────────────────────────────────
+  - name: gtksourceview3
+    buildsystem: meson
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/gtksourceview/3.24/gtksourceview-3.24.11.tar.xz
+        sha256: 691b074a37b2a307f7f48edc5b8c7afa7301709be56378ccf9cc9735909077fd
+
+  # ── gobject-introspection Ruby gem dependencies ───────────────────────────
+  - name: ruby-gems
+    buildsystem: simple
+    build-commands:
+      - gem install --no-document --install-dir /app/lib/ruby/gems/3.3.0
+          gtk3 gtksourceview3
+    sources:
+      - type: file
+        path: placeholder.txt
+        dest-filename: placeholder.txt
+
+  # ── itapi application ─────────────────────────────────────────────────────
+  - name: itapi
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 bin/itapi        /app/bin/itapi
+      - cp -r lib                       /app/lib/itapi-app
+      - cp -r assets                    /app/share/itapi/assets
+      - install -Dm644 packaging/itapi.desktop
+            /app/share/applications/io.github.itapitanga.itapi.desktop
+      - install -Dm644 packaging/itapi.svg
+            /app/share/icons/hicolor/scalable/apps/io.github.itapitanga.itapi.svg
+      # Wrapper that sets ITAPI_ROOT before calling ruby
+      - |
+        cat > /app/bin/itapi-wrapper <<'EOF'
+        #!/bin/sh
+        export ITAPI_ROOT=/app/share/itapi
+        export GEM_HOME=/app/lib/ruby/gems/3.3.0
+        exec ruby /app/lib/itapi-app/bin/itapi "$@"
+        EOF
+      - chmod +x /app/bin/itapi-wrapper
+      - mv /app/bin/itapi-wrapper /app/bin/itapi
+    sources:
+      - type: dir
+        path: ..

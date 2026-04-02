@@ -4,12 +4,14 @@ module Itapi
   class FileManager
     attr_reader :current_path
 
-    # on_modified: called whenever the buffer's modified flag changes (tab label refresh)
+    # on_modified:  called whenever the buffer's modified flag changes (tab label refresh)
+    # on_saved:     called with the saved path after a successful save (for git gutter etc.)
     # recent_files: RecentFiles module reference for persisting open/save history
-    def initialize(window, editor, on_modified: nil, recent_files: nil)
+    def initialize(window, editor, on_modified: nil, on_saved: nil, recent_files: nil)
       @window       = window
       @editor       = editor
       @recent_files = recent_files
+      @on_saved     = on_saved
       @current_path = nil
 
       @editor.buffer.signal_connect("modified-changed") do
@@ -96,6 +98,7 @@ module Itapi
       @editor.buffer.modified = false
       @recent_files&.push(path)
       @window.update_title
+      @on_saved&.call(path)
       true
     rescue => e
       error_dialog("Cannot save file", e.message)

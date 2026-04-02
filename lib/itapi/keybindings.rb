@@ -2,13 +2,16 @@
 
 module Itapi
   module Keybindings
-    def self.setup(window, tab_manager, find_bar, command_palette, file_finder)
+    def self.setup(window, tab_manager, find_bar, command_palette, file_finder,
+                   terminal_panel = nil, project_search = nil)
       window.signal_connect("key-press-event") do |_widget, event|
-        handle(event, window, tab_manager, find_bar, command_palette, file_finder)
+        handle(event, window, tab_manager, find_bar, command_palette,
+               file_finder, terminal_panel, project_search)
       end
     end
 
-    def self.handle(event, window, tab_manager, find_bar, command_palette, file_finder)
+    def self.handle(event, window, tab_manager, find_bar, command_palette,
+                    file_finder, terminal_panel = nil, project_search = nil)
       ctrl  = event.state.control_mask?
       shift = event.state.shift_mask?
       alt   = event.state.mod1_mask?
@@ -24,6 +27,10 @@ module Itapi
           command_palette.show; true
         when Gdk::Keyval::KEY_Tab
           tab_manager.prev_tab; true
+        when Gdk::Keyval::KEY_n
+          window.new_window; true
+        when Gdk::Keyval::KEY_f
+          project_search&.show; true
         end
 
       elsif ctrl
@@ -51,10 +58,40 @@ module Itapi
           tab_manager.next_tab; true
         when Gdk::Keyval::KEY_q
           window.close_app; true
+        when Gdk::Keyval::KEY_b
+          window.toggle_sidebar; true
+        when Gdk::Keyval::KEY_equal, Gdk::Keyval::KEY_plus
+          window.zoom_in; true
+        when Gdk::Keyval::KEY_minus
+          window.zoom_out; true
+        when Gdk::Keyval::KEY_0
+          window.zoom_reset; true
+        when Gdk::Keyval::KEY_grave
+          # Ctrl+` — toggle terminal
+          terminal_panel&.toggle; true
+        when Gdk::Keyval::KEY_space
+          window.trigger_completion if window.respond_to?(:trigger_completion); true
+        end
+
+      elsif shift
+        case event.keyval
+        when Gdk::Keyval::KEY_F12
+          window.lsp_find_references if window.respond_to?(:lsp_find_references); true
         end
 
       elsif alt
-        window.close_app; true if event.keyval == Gdk::Keyval::KEY_F4
+        case key
+        when Gdk::Keyval::KEY_z
+          window.toggle_wrap; true
+        when Gdk::Keyval::KEY_F4
+          window.close_app; true
+        end
+
+      else
+        case event.keyval
+        when Gdk::Keyval::KEY_F12
+          window.lsp_go_to_definition if window.respond_to?(:lsp_go_to_definition); true
+        end
       end
     end
 

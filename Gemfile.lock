@@ -4,6 +4,7 @@ PATH
     itapi (0.1.0)
       gtk3 (~> 4.3)
       gtksourceview3 (~> 4.3)
+      vte3 (~> 4.3)
 
 GEM
   remote: https://rubygems.org/
@@ -52,6 +53,9 @@ GEM
     red-colors (0.4.0)
       json
       matrix
+    vte3 (4.3.5)
+      gtk3 (= 4.3.5)
+      rake
 
 PLATFORMS
   ruby
