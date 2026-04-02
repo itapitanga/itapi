@@ -28,14 +28,26 @@ module Itapi
       diagnostics.each do |diag|
         apply_diagnostic(diag)
       end
-    rescue => e
+    rescue StandardError
       # Don't crash on diagnostic application failure
     end
 
     def clear
-      @buffer.remove_tag_by_name(TAG_ERROR,   @buffer.start_iter, @buffer.end_iter) rescue nil
-      @buffer.remove_tag_by_name(TAG_WARNING, @buffer.start_iter, @buffer.end_iter) rescue nil
-      @buffer.remove_tag_by_name(TAG_INFO,    @buffer.start_iter, @buffer.end_iter) rescue nil
+      begin
+        @buffer.remove_tag_by_name(TAG_ERROR, @buffer.start_iter, @buffer.end_iter)
+      rescue StandardError
+        nil
+      end
+      begin
+        @buffer.remove_tag_by_name(TAG_WARNING, @buffer.start_iter, @buffer.end_iter)
+      rescue StandardError
+        nil
+      end
+      begin
+        @buffer.remove_tag_by_name(TAG_INFO, @buffer.start_iter, @buffer.end_iter)
+      rescue StandardError
+        nil
+      end
     end
 
     private
@@ -50,7 +62,7 @@ module Itapi
 
       start_line = (start_pos["line"] || start_pos[:line]).to_i
       start_char = (start_pos["character"] || start_pos[:character]).to_i
-      end_line   = (end_pos["line"]   || end_pos[:line]).to_i
+      end_line   = (end_pos["line"] || end_pos[:line]).to_i
       end_char   = (end_pos["character"] || end_pos[:character]).to_i
 
       total = @buffer.line_count
@@ -76,12 +88,13 @@ module Itapi
                  end
 
       @buffer.apply_tag_by_name(tag_name, s_iter, e_iter)
-    rescue => e
+    rescue StandardError
       # Individual diagnostic failure is non-fatal
     end
 
     def ensure_tags
       return if @tags_created
+
       @tags_created = true
 
       create_tag(TAG_ERROR,   background: "#3d1515", underline: :single)
@@ -92,9 +105,10 @@ module Itapi
     def create_tag(name, background:, underline:)
       tag = @buffer.create_tag(name)
       return unless tag
+
       tag.background = background
       tag.underline  = underline
-    rescue => e
+    rescue StandardError
       # Tag creation is cosmetic — ignore failures
     end
   end

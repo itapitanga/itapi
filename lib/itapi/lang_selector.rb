@@ -12,9 +12,9 @@ module Itapi
       return unless editor
 
       dialog = Gtk::Dialog.new(
-        title:  "Select Language",
+        title: "Select Language",
         parent: @window,
-        flags:  :destroy_with_parent
+        flags: :destroy_with_parent
       )
       dialog.set_default_size(300, 450)
       dialog.style_context.add_class("palette-window")
@@ -28,9 +28,9 @@ module Itapi
 
       manager   = GtkSource::LanguageManager.default
       all_langs = (manager.language_ids || [])
-                    .map { |id| manager.get_language(id) }
-                    .compact
-                    .sort_by(&:name)
+                  .map { |id| manager.get_language(id) }
+                  .compact
+                  .sort_by(&:name)
 
       list = Gtk::ListBox.new
       list.style_context.add_class("palette-list")
@@ -69,6 +69,7 @@ module Itapi
       list.set_filter_func do |row|
         lbl = row.child
         next true unless lbl.respond_to?(:text)
+
         filter_text.empty? || lbl.text.downcase.include?(filter_text)
       end
 
@@ -81,15 +82,18 @@ module Itapi
       search.signal_connect("key-press-event") do |_, event|
         case Gdk::Keyval.to_lower(event.keyval)
         when Gdk::Keyval::KEY_Down
-          move_selection(list, :down); true
+          move_selection(list, :down)
+          true
         when Gdk::Keyval::KEY_Up
-          move_selection(list, :up); true
+          move_selection(list, :up)
+          true
         when Gdk::Keyval::KEY_Return, Gdk::Keyval::KEY_KP_Enter
           row = list.selected_row || list.children.find(&:visible?)
           apply.call(row&.child&.text) if row
           true
         when Gdk::Keyval::KEY_Escape
-          dialog.destroy; true
+          dialog.destroy
+          true
         end
       end
 

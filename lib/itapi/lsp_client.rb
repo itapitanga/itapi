@@ -11,14 +11,14 @@ module Itapi
   class LspClient
     # Map of language name (lowercase) to server command
     SERVERS = {
-      "ruby"       => %w[ruby-lsp],
-      "python"     => %w[pylsp],
-      "c"          => %w[clangd],
-      "c++"        => %w[clangd],
+      "ruby" => %w[ruby-lsp],
+      "python" => %w[pylsp],
+      "c" => %w[clangd],
+      "c++" => %w[clangd],
       "javascript" => %w[typescript-language-server --stdio],
       "typescript" => %w[typescript-language-server --stdio],
-      "go"         => %w[gopls],
-      "rust"       => %w[rust-analyzer],
+      "go" => %w[gopls],
+      "rust" => %w[rust-analyzer]
     }.freeze
 
     attr_reader :language
@@ -31,7 +31,7 @@ module Itapi
       @stderr          = nil
       @thread          = nil
       @msg_id          = 0
-      @pending         = {}   # id => callback
+      @pending         = {} # id => callback
       @started         = false
       @initialized     = false
       @root_uri        = nil
@@ -46,7 +46,7 @@ module Itapi
 
       begin
         @stdin, @stdout, @stderr, _wait = Open3.popen3(*cmd)
-      rescue => e
+      rescue StandardError
         return false
       end
 
@@ -55,18 +55,35 @@ module Itapi
 
       send_initialize(root_path)
       true
-    rescue => e
+    rescue StandardError
       @started = false
       false
     end
 
     def stop
       return unless @started
+
       send_notification("exit", {})
-      @stdin&.close rescue nil
-      @stdout&.close rescue nil
-      @stderr&.close rescue nil
-      @thread&.kill rescue nil
+      begin
+        @stdin&.close
+      rescue StandardError
+        nil
+      end
+      begin
+        @stdout&.close
+      rescue StandardError
+        nil
+      end
+      begin
+        @stderr&.close
+      rescue StandardError
+        nil
+      end
+      begin
+        @thread&.kill
+      rescue StandardError
+        nil
+      end
       @started      = false
       @initialized  = false
     end
@@ -77,53 +94,58 @@ module Itapi
     # Notify server that a file was opened
     def did_open(path, text, language_id: nil)
       return unless @initialized
+
       lang = language_id || language_id_for(path)
       send_notification("textDocument/didOpen", {
-        textDocument: {
-          uri:        path_to_uri(path),
-          languageId: lang,
-          version:    1,
-          text:       text
-        }
-      })
+                          textDocument: {
+                            uri: path_to_uri(path),
+                            languageId: lang,
+                            version: 1,
+                            text: text
+                          }
+                        })
     end
 
     # Notify server that a file changed
     def did_change(path, text, version: 2)
       return unless @initialized
+
       send_notification("textDocument/didChange", {
-        textDocument: {
-          uri:     path_to_uri(path),
-          version: version
-        },
-        contentChanges: [{ text: text }]
-      })
+                          textDocument: {
+                            uri: path_to_uri(path),
+                            version: version
+                          },
+                          contentChanges: [{ text: text }]
+                        })
     end
 
     # Notify server that a file was saved
     def did_save(path)
       return unless @initialized
+
       send_notification("textDocument/didSave", {
-        textDocument: { uri: path_to_uri(path) }
-      })
+                          textDocument: { uri: path_to_uri(path) }
+                        })
     end
 
     # Request completions. Calls block with array of completion items.
     def completion(path, line, character, &callback)
       return unless @initialized
+
       send_request("textDocument/completion", {
-        textDocument: { uri: path_to_uri(path) },
-        position:     { line: line, character: character }
-      }, &callback)
+                     textDocument: { uri: path_to_uri(path) },
+                     position: { line: line, character: character }
+                   }, &callback)
     end
 
     # Go to definition. Calls block with [{ uri:, line:, character: }] or nil.
     def definition(path, line, character, &callback)
       return unless @initialized
+
       send_request("textDocument/definition", {
-        textDocument: { uri: path_to_uri(path) },
-        position:     { line: line, character: character }
-      }) do |result|
+                     textDocument: { uri: path_to_uri(path) },
+                     position: { line: line, character: character }
+                   }) do |result|
         locations = normalize_locations(result)
         callback.call(locations)
       end
@@ -132,11 +154,12 @@ module Itapi
     # Find all references. Calls block with [{ uri:, line:, character: }].
     def references(path, line, character, &callback)
       return unless @initialized
+
       send_request("textDocument/references", {
-        textDocument: { uri: path_to_uri(path) },
-        position:     { line: line, character: character },
-        context:      { includeDeclaration: true }
-      }) do |result|
+                     textDocument: { uri: path_to_uri(path) },
+                     position: { line: line, character: character },
+                     context: { includeDeclaration: true }
+                   }) do |result|
         locations = normalize_locations(result)
         callback.call(locations)
       end
@@ -145,10 +168,11 @@ module Itapi
     # Hover documentation. Calls block with markdown/plaintext string or nil.
     def hover(path, line, character, &callback)
       return unless @initialized
+
       send_request("textDocument/hover", {
-        textDocument: { uri: path_to_uri(path) },
-        position:     { line: line, character: character }
-      }) do |result|
+                     textDocument: { uri: path_to_uri(path) },
+                     position: { line: line, character: character }
+                   }) do |result|
         text = extract_hover_text(result)
         callback.call(text)
       end
@@ -163,9 +187,10 @@ module Itapi
         loop do
           msg = read_message
           break if msg.nil?
+
           dispatch_message(msg)
         end
-      rescue => e
+      rescue StandardError
         # Thread exits silently on server crash
       end
       @thread.abort_on_exception = false
@@ -176,14 +201,16 @@ module Itapi
       loop do
         line = @stdout.gets
         return nil if line.nil?
+
         line = line.strip
         break if line.empty?
+
         k, v = line.split(":", 2)
         headers[k.strip] = v.strip if k && v
       end
 
       length = headers["Content-Length"]&.to_i
-      return nil unless length && length > 0
+      return nil unless length&.positive?
 
       body = @stdout.read(length)
       return nil if body.nil?
@@ -235,20 +262,20 @@ module Itapi
       id = next_id
       @pending[id] = callback if callback
       write_message({
-        jsonrpc: "2.0",
-        id:      id,
-        method:  method,
-        params:  params
-      })
+                      jsonrpc: "2.0",
+                      id: id,
+                      method: method,
+                      params: params
+                    })
       id
     end
 
     def send_notification(method, params)
       write_message({
-        jsonrpc: "2.0",
-        method:  method,
-        params:  params
-      })
+                      jsonrpc: "2.0",
+                      method: method,
+                      params: params
+                    })
     end
 
     def write_message(hash)
@@ -269,18 +296,18 @@ module Itapi
 
     def send_initialize(root_path)
       send_request("initialize", {
-        processId:    Process.pid,
-        rootUri:      @root_uri,
-        rootPath:     root_path,
-        capabilities: {
-          textDocument: {
-            synchronization: { dynamicRegistration: false },
-            completion:      { dynamicRegistration: false },
-            publishDiagnostics: {}
-          }
-        },
-        initializationOptions: {}
-      }) do |_result|
+                     processId: Process.pid,
+                     rootUri: @root_uri,
+                     rootPath: root_path,
+                     capabilities: {
+                       textDocument: {
+                         synchronization: { dynamicRegistration: false },
+                         completion: { dynamicRegistration: false },
+                         publishDiagnostics: {}
+                       }
+                     },
+                     initializationOptions: {}
+                   }) do |_result|
         send_notification("initialized", {})
         @initialized = true
       end
@@ -295,12 +322,12 @@ module Itapi
     def language_id_for(path)
       ext = File.extname(path).downcase
       {
-        ".rb"   => "ruby",     ".py"   => "python",
-        ".js"   => "javascript", ".ts" => "typescript",
-        ".jsx"  => "javascriptreact", ".tsx" => "typescriptreact",
-        ".c"    => "c",        ".cpp"  => "cpp",   ".h" => "c",
-        ".go"   => "go",       ".rs"   => "rust",
-        ".java" => "java",     ".sh"   => "shellscript",
+        ".rb" => "ruby", ".py" => "python",
+        ".js" => "javascript", ".ts" => "typescript",
+        ".jsx" => "javascriptreact", ".tsx" => "typescriptreact",
+        ".c" => "c", ".cpp" => "cpp", ".h" => "c",
+        ".go" => "go", ".rs" => "rust",
+        ".java" => "java", ".sh" => "shellscript"
       }.fetch(ext, "plaintext")
     end
 
@@ -311,11 +338,16 @@ module Itapi
     # Normalize LSP Location | LocationLink | array thereof into
     # [{ uri:, line:, character: }]
     def normalize_locations(result)
-      locs = result.is_a?(Array) ? result : (result ? [result] : [])
+      locs = if result.is_a?(Array)
+               result
+             else
+               (result ? [result] : [])
+             end
       locs.filter_map do |loc|
         uri   = loc["uri"] || loc["targetUri"]
         range = loc["range"] || loc["targetSelectionRange"] || loc["targetRange"]
         next unless uri && range
+
         { uri: uri, line: range.dig("start", "line").to_i,
           character: range.dig("start", "character").to_i }
       end
@@ -323,6 +355,7 @@ module Itapi
 
     def extract_hover_text(result)
       return nil unless result
+
       content = result["contents"]
       case content
       when String then content
@@ -342,14 +375,14 @@ module Itapi
 
     def client_for(language, root_path, &on_notification)
       return nil unless language
+
       key = language.downcase
       unless @clients[key]&.started?
         client = LspClient.new(key, &on_notification)
-        if client.start(root_path || Dir.pwd)
-          @clients[key] = client
-        else
-          return nil
-        end
+        return nil unless client.start(root_path || Dir.pwd)
+
+        @clients[key] = client
+
       end
       @clients[key]
     end

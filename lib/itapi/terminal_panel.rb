@@ -57,7 +57,7 @@ module Itapi
       end
 
       @widget = @container
-      @widget.hide  # Hidden by default
+      @widget.hide # Hidden by default
     end
 
     def build_vte_terminal
@@ -73,7 +73,7 @@ module Itapi
         fg = Gdk::RGBA.new
         fg.parse("#d4d4d4")
         @terminal.set_colors(fg, bg, [])
-      rescue => e
+      rescue StandardError
         # Color setup is cosmetic — ignore failures
       end
 
@@ -87,7 +87,7 @@ module Itapi
       sw.expand = true
 
       @container.pack_start(sw, expand: true, fill: true, padding: 0)
-    rescue => e
+    rescue StandardError
       # Fall back gracefully if Vte initialization fails
       build_fallback_label
     end
@@ -105,7 +105,7 @@ module Itapi
         elsif @terminal.respond_to?(:spawn_sync)
           @terminal.spawn_sync(:default, nil, [shell], nil, :default)
         end
-      rescue => e
+      rescue StandardError => e
         # If spawn fails, terminal will just be empty — acceptable
         warn "itapi: terminal spawn failed: #{e.message}"
       end
@@ -113,7 +113,7 @@ module Itapi
 
     def find_shell
       # Prefer SHELL env var, fall back to common shells
-      shell = ENV["SHELL"]
+      shell = ENV.fetch("SHELL", nil)
       return shell if shell && File.executable?(shell)
 
       %w[/bin/bash /bin/sh /usr/bin/bash /usr/bin/sh].find { |s| File.executable?(s) }

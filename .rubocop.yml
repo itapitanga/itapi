@@ -1,0 +1,67 @@
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.0
+  Exclude:
+    - "packaging/**/*"
+    - "ref/**/*"
+    - "vendor/**/*"
+
+# GTK/GObject code é naturalmente verboso — 120 é razoável
+Layout/LineLength:
+  Max: 120
+  AllowedPatterns:
+    - '^\s*#'         # comentários longos são ok
+    - '^\s*[{|]'      # hashes/blocos alinhados
+
+# O projeto usa aspas duplas em todo lugar — manter consistência
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+# Métodos endless de uma linha (Ruby 3) são usados intencionalmente
+Style/AmbiguousEndlessMethodDefinition:
+  Enabled: false
+
+# frozen_string_literal já está em todos os arquivos
+Style/FrozenStringLiteralComment:
+  Enabled: true
+  EnforcedStyle: always
+
+# GTK callbacks usam muito rescue => e sem usar a variável
+Lint/SuppressedExceptionInNumberConversion:
+  Enabled: false
+
+# Blocos de rescue vazios são necessários para lidar com GTK instável
+Lint/SuppressedException:
+  Enabled: false
+
+# Métricas — GTK inevitavelmente cria métodos/classes grandes
+Metrics/MethodLength:
+  Max: 40
+
+Metrics/ClassLength:
+  Max: 250
+
+Metrics/BlockLength:
+  Max: 50
+  Exclude:
+    - "lib/itapi/command_palette.rb"  # lista de comandos é longa por design
+
+Metrics/AbcSize:
+  Max: 40
+
+Metrics/CyclomaticComplexity:
+  Max: 15
+
+Metrics/PerceivedComplexity:
+  Max: 15
+
+# Nomes de parâmetros de uma letra são comuns em callbacks GTK
+Naming/MethodParameterName:
+  MinNameLength: 1
+
+# Gemspec
+Gemspec/RequireMFA:
+  Enabled: false

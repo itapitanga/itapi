@@ -25,20 +25,24 @@ module Itapi
     def show(items)
       return if items.nil? || items.empty?
 
-      hide  # Destroy any existing popover
+      hide # Destroy any existing popover
 
       build_popover(items.first(MAX_ITEMS))
       position_popover
 
       @popover.show_all
       @visible = true
-    rescue => e
+    rescue StandardError
       # If popup creation fails, just silently fail
       @visible = false
     end
 
     def hide
-      @popover&.destroy rescue nil
+      begin
+        @popover&.destroy
+      rescue StandardError
+        nil
+      end
       @popover = nil
       @list    = nil
       @visible = false
@@ -76,9 +80,7 @@ module Itapi
 
       # Also handle keys from the view
       @view.signal_connect("key-press-event") do |_, event|
-        if @visible
-          handle_key(event)
-        end
+        handle_key(event) if @visible
       end
 
       scroll.add(@list)
@@ -143,7 +145,7 @@ module Itapi
 
       gdk_rect = Gdk::Rectangle.new(wx, wy, 1, 1)
       @popover.set_pointing_to(gdk_rect)
-    rescue => e
+    rescue StandardError
       # If positioning fails, popover will appear at default location
     end
 
@@ -151,21 +153,25 @@ module Itapi
       key = Gdk::Keyval.to_lower(event.keyval)
       case key
       when Gdk::Keyval::KEY_Escape
-        hide; true
+        hide
+        true
       when Gdk::Keyval::KEY_Return, Gdk::Keyval::KEY_KP_Enter,
            Gdk::Keyval::KEY_Tab
         row = @list&.selected_row
         apply_completion(row) if row
         true
       when Gdk::Keyval::KEY_Down
-        move_selection(:down); true
+        move_selection(:down)
+        true
       when Gdk::Keyval::KEY_Up
-        move_selection(:up); true
+        move_selection(:up)
+        true
       end
     end
 
     def move_selection(dir)
       return unless @list
+
       rows    = @list.children.select(&:visible?)
       current = @list.selected_row
       idx     = current ? rows.index(current) : -1
@@ -184,7 +190,7 @@ module Itapi
       buf.begin_user_action
       buf.insert_at_cursor(text.to_s)
       buf.end_user_action
-    rescue => e
+    rescue StandardError
       # Don't crash on completion insertion failure
     end
   end

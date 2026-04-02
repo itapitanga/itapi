@@ -20,31 +20,42 @@ module Itapi
       if ctrl && shift
         case key
         when Gdk::Keyval::KEY_s
-          tab_manager.current_file_manager&.save_as; true
+          tab_manager.current_file_manager&.save_as
+          true
         when Gdk::Keyval::KEY_z
-          redo_action(tab_manager); true
+          redo_action(tab_manager)
+          true
         when Gdk::Keyval::KEY_p
-          command_palette.show; true
+          command_palette.show
+          true
         when Gdk::Keyval::KEY_Tab
-          tab_manager.prev_tab; true
+          tab_manager.prev_tab
+          true
         when Gdk::Keyval::KEY_n
-          window.new_window; true
+          window.new_window
+          true
         when Gdk::Keyval::KEY_f
-          project_search&.show; true
+          project_search&.show
+          true
         end
 
       elsif ctrl
         case key
         when Gdk::Keyval::KEY_s
-          tab_manager.current_file_manager&.save_file; true
+          tab_manager.current_file_manager&.save_file
+          true
         when Gdk::Keyval::KEY_o
-          tab_manager.current_file_manager&.open_file; true
+          tab_manager.current_file_manager&.open_file
+          true
         when Gdk::Keyval::KEY_n, Gdk::Keyval::KEY_t
-          tab_manager.new_tab; true
+          tab_manager.new_tab
+          true
         when Gdk::Keyval::KEY_w
-          tab_manager.close_tab(tab_manager.current_entry); true
+          tab_manager.close_tab(tab_manager.current_entry)
+          true
         when Gdk::Keyval::KEY_y
-          redo_action(tab_manager); true
+          redo_action(tab_manager)
+          true
         when Gdk::Keyval::KEY_f
           if find_bar.visible?
             find_bar.hide
@@ -53,44 +64,57 @@ module Itapi
           end
           true
         when Gdk::Keyval::KEY_p
-          file_finder.show; true
+          file_finder.show
+          true
         when Gdk::Keyval::KEY_Tab
-          tab_manager.next_tab; true
+          tab_manager.next_tab
+          true
         when Gdk::Keyval::KEY_q
-          window.close_app; true
+          window.close_app
+          true
         when Gdk::Keyval::KEY_b
-          window.toggle_sidebar; true
+          window.toggle_sidebar
+          true
         when Gdk::Keyval::KEY_equal, Gdk::Keyval::KEY_plus
-          window.zoom_in; true
+          window.zoom_in
+          true
         when Gdk::Keyval::KEY_minus
-          window.zoom_out; true
+          window.zoom_out
+          true
         when Gdk::Keyval::KEY_0
-          window.zoom_reset; true
+          window.zoom_reset
+          true
         when Gdk::Keyval::KEY_grave
           # Ctrl+` — toggle terminal
-          terminal_panel&.toggle; true
+          terminal_panel&.toggle
+          true
         when Gdk::Keyval::KEY_space
-          window.trigger_completion if window.respond_to?(:trigger_completion); true
+          window.trigger_completion if window.respond_to?(:trigger_completion)
+          true
         end
 
       elsif shift
         case event.keyval
         when Gdk::Keyval::KEY_F12
-          window.lsp_find_references if window.respond_to?(:lsp_find_references); true
+          window.lsp_find_references if window.respond_to?(:lsp_find_references)
+          true
         end
 
       elsif alt
         case key
         when Gdk::Keyval::KEY_z
-          window.toggle_wrap; true
+          window.toggle_wrap
+          true
         when Gdk::Keyval::KEY_F4
-          window.close_app; true
+          window.close_app
+          true
         end
 
       else
         case event.keyval
         when Gdk::Keyval::KEY_F12
-          window.lsp_go_to_definition if window.respond_to?(:lsp_go_to_definition); true
+          window.lsp_go_to_definition if window.respond_to?(:lsp_go_to_definition)
+          true
         end
       end
     end

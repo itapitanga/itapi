@@ -29,8 +29,10 @@ module Itapi
       home = File.expand_path("~")
       loop do
         return candidate if File.exist?(File.join(candidate, ".git"))
+
         parent = File.dirname(candidate)
         break if parent == candidate || candidate == home || candidate == "/"
+
         candidate = parent
       end
       dir
@@ -44,11 +46,13 @@ module Itapi
 
     def scan_dir(base, current, files)
       return if files.length >= MAX_FILES
+
       Dir.each_child(current) do |name|
         full = File.join(current, name)
         rel  = full.sub("#{base}/", "")
         if File.directory?(full)
           next if IGNORE_DIRS.any? { |ig| name == ig || rel.start_with?("#{ig}/") }
+
           scan_dir(base, full, files)
         elsif File.file?(full)
           files << rel
@@ -61,6 +65,7 @@ module Itapi
 
     def score(query, text)
       return 1 if query.empty?
+
       q = query.downcase
       t = text.downcase
 
@@ -71,11 +76,12 @@ module Itapi
 
       t.each_char.with_index do |c, i|
         next unless c == q[qi]
+
         points   += 1
-        points   += 3 if i == last_pos + 1   # consecutive bonus
-        points   += 2 if i == 0              # start-of-string bonus
+        points   += 3 if i == last_pos + 1 # consecutive bonus
+        points   += 2 if i.zero? # start-of-string bonus
         # Bonus when match is at start of filename component
-        points   += 2 if i > 0 && t[i - 1] == "/"
+        points   += 2 if i.positive? && t[i - 1] == "/"
         last_pos  = i
         qi       += 1
         break if qi >= q.length
@@ -91,7 +97,7 @@ module Itapi
       @dialog.transient_for = @window
       @dialog.modal = true
       @dialog.skip_taskbar_hint = true
-      @dialog.skip_pager_hint  = true
+      @dialog.skip_pager_hint = true
       @dialog.style_context.add_class("palette-window")
 
       vbox = Gtk::Box.new(:vertical, 0)
@@ -132,13 +138,17 @@ module Itapi
       entry.signal_connect("key-press-event") do |_, event|
         case Gdk::Keyval.to_lower(event.keyval)
         when Gdk::Keyval::KEY_Down
-          move_selection(:down); true
+          move_selection(:down)
+          true
         when Gdk::Keyval::KEY_Up
-          move_selection(:up); true
+          move_selection(:up)
+          true
         when Gdk::Keyval::KEY_Return, Gdk::Keyval::KEY_KP_Enter
-          open_selected; true
+          open_selected
+          true
         when Gdk::Keyval::KEY_Escape
-          @dialog.destroy; true
+          @dialog.destroy
+          true
         end
       end
 
@@ -167,12 +177,12 @@ module Itapi
                 else
                   @files
                     .map    { |f| [score(query.strip, f), f] }
-                    .select { |s, _| s > 0 }
+                    .select { |s, _| s.positive? }
                     .sort_by { |s, _| -s }
                     .first(50)
                 end
 
-      results.each do |_, path|
+      results.each_value do |path|
         row = Gtk::ListBoxRow.new
         row.style_context.add_class("palette-row")
         row.instance_variable_set(:@file_path, File.join(@root, path))
@@ -215,6 +225,7 @@ module Itapi
 
     def open_row(row)
       return unless row
+
       path = row.instance_variable_get(:@file_path)
       @dialog.destroy
       @tab_manager.open_in_current_or_new(path)

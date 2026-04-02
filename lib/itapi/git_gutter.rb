@@ -47,8 +47,10 @@ module Itapi
       d = dir
       loop do
         return true if File.exist?(File.join(d, ".git"))
+
         parent = File.dirname(d)
         break if parent == d
+
         d = parent
       end
       false
@@ -58,8 +60,8 @@ module Itapi
       out, _err, status = Open3.capture3(
         "git", "-C", dir, "diff", "--unified=0", "--no-color", file_path
       )
-      status.success? || out.length > 0 ? out : nil
-    rescue => e
+      status.success? || out.length.positive? ? out : nil
+    rescue StandardError
       nil
     end
 
@@ -70,20 +72,21 @@ module Itapi
       diff.each_line do |line|
         # e.g. @@ -10,3 +15,2 @@  or  @@ -10 +15 @@
         next unless line.start_with?("@@")
+
         m = line.match(/@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/)
         next unless m
 
-        old_start = m[1].to_i
+        m[1].to_i
         old_count = m[2] ? m[2].to_i : 1
         new_start = m[3].to_i
         new_count = m[4] ? m[4].to_i : 1
 
-        if new_count == 0
+        if new_count.zero?
           # Lines were removed (deletion-only hunk)
           # Show '-' mark at the line before deletion (or line 1)
           mark_line = [new_start, 1].max
           hunks << { type: :removed, start_line: mark_line, count: 1 }
-        elsif old_count == 0
+        elsif old_count.zero?
           # Lines were added (insertion-only hunk)
           hunks << { type: :added, start_line: new_start, count: new_count }
         else
@@ -96,7 +99,7 @@ module Itapi
 
     def apply_hunk(hunk)
       type       = hunk[:type]
-      start_line = hunk[:start_line] - 1  # 0-based
+      start_line = hunk[:start_line] - 1 # 0-based
       count      = hunk[:count]
       mark_name  = mark_name_for(type)
 
@@ -104,10 +107,11 @@ module Itapi
       count.times do |i|
         ln = start_line + i
         break if ln >= total_lines
+
         iter = @buffer.get_iter_at(line: ln, line_offset: 0)
         @buffer.create_source_mark(nil, mark_name, iter)
       end
-    rescue => e
+    rescue StandardError
       # Don't crash if buffer state is inconsistent
     end
 
@@ -123,12 +127,13 @@ module Itapi
       [MARK_ADDED, MARK_MODIFIED, MARK_REMOVED].each do |cat|
         @buffer.remove_source_marks(@buffer.start_iter, @buffer.end_iter, cat)
       end
-    rescue => e
+    rescue StandardError
       # Ignore if marks don't exist yet
     end
 
     def ensure_mark_attributes
       return if @initialized
+
       @initialized = true
 
       begin
@@ -137,19 +142,20 @@ module Itapi
         setup_mark_attr(MARK_ADDED,    "#28a745")  # green
         setup_mark_attr(MARK_MODIFIED, "#007acc")  # blue
         setup_mark_attr(MARK_REMOVED,  "#dc3545")  # red
-      rescue => e
+      rescue StandardError
         # GtkSource::MarkAttributes may not be available in all builds
       end
     end
 
     def setup_mark_attr(category, color)
       return unless defined?(GtkSource::MarkAttributes)
+
       attr = GtkSource::MarkAttributes.new
       rgba = Gdk::RGBA.new
       rgba.parse(color)
       attr.background = rgba
       @view.set_mark_attributes(category, attr, 1)
-    rescue => e
+    rescue StandardError
       # Ignore
     end
   end

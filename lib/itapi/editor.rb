@@ -36,7 +36,7 @@ module Itapi
 
     # Wrap the view in a scrolled window ready to be packed into a container
     def scrolled_widget
-      @scrolled ||= begin
+      @scrolled_widget ||= begin
         sw = Gtk::ScrolledWindow.new
         sw.set_policy(:automatic, :automatic)
         sw.add(@view)
@@ -67,7 +67,7 @@ module Itapi
     private
 
     def configure_view
-      @view.show_line_numbers              = true
+      @view.show_line_numbers = true
       @view.highlight_current_line        = true
       @view.auto_indent                   = true
       @view.insert_spaces_instead_of_tabs = true

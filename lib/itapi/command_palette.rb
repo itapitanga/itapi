@@ -32,8 +32,14 @@ module Itapi
         { label: "Find: Next Match",           keys: "Enter",          action: -> { fb.show_for(tm.current_editor) } },
         { label: "Tab: Next",                  keys: "Ctrl+Tab",       action: -> { tm.next_tab } },
         { label: "Tab: Previous",              keys: "Ctrl+Shift+Tab", action: -> { tm.prev_tab } },
-        { label: "Edit: Undo",                 keys: "Ctrl+Z",         action: -> { buf = tm.current_editor&.buffer; buf&.undo if buf&.can_undo? } },
-        { label: "Edit: Redo",                 keys: "Ctrl+Shift+Z",   action: -> { buf = tm.current_editor&.buffer; buf&.redo if buf&.can_redo? } },
+        { label: "Edit: Undo",                 keys: "Ctrl+Z",         action: lambda {
+          buf = tm.current_editor&.buffer
+          buf&.undo if buf&.can_undo?
+        } },
+        { label: "Edit: Redo", keys: "Ctrl+Shift+Z", action: lambda {
+          buf = tm.current_editor&.buffer
+          buf&.redo if buf&.can_redo?
+        } },
         { label: "Edit: Select All",           keys: "Ctrl+A",         action: -> { tm.current_editor&.view&.emit("select-all", true) } },
         { label: "View: File Finder",          keys: "Ctrl+P",         action: -> { w.show_file_finder } },
         { label: "View: Command Palette",      keys: "Ctrl+Shift+P",   action: -> { w.show_command_palette } },
@@ -50,7 +56,7 @@ module Itapi
         { label: "LSP: Go to Definition",      keys: "F12",            action: -> { w.lsp_go_to_definition if w.respond_to?(:lsp_go_to_definition) } },
         { label: "LSP: Find References",       keys: "Shift+F12",      action: -> { w.lsp_find_references if w.respond_to?(:lsp_find_references) } },
         { label: "LSP: Show Hover Docs",       keys: "",               action: -> { w.lsp_hover if w.respond_to?(:lsp_hover) } },
-        { label: "Application: Quit",          keys: "Ctrl+Q",         action: -> { w.close_app } },
+        { label: "Application: Quit",          keys: "Ctrl+Q",         action: -> { w.close_app } }
       ]
     end
 
@@ -61,7 +67,7 @@ module Itapi
       @dialog.transient_for = @window
       @dialog.modal = true
       @dialog.skip_taskbar_hint = true
-      @dialog.skip_pager_hint  = true
+      @dialog.skip_pager_hint = true
       @dialog.style_context.add_class("palette-window")
 
       vbox = Gtk::Box.new(:vertical, 0)
@@ -108,13 +114,17 @@ module Itapi
       entry.signal_connect("key-press-event") do |_, event|
         case Gdk::Keyval.to_lower(event.keyval)
         when Gdk::Keyval::KEY_Down
-          move_selection(list, :down); true
+          move_selection(list, :down)
+          true
         when Gdk::Keyval::KEY_Up
-          move_selection(list, :up); true
+          move_selection(list, :up)
+          true
         when Gdk::Keyval::KEY_Return, Gdk::Keyval::KEY_KP_Enter
-          activate_selected(list); true
+          activate_selected(list)
+          true
         when Gdk::Keyval::KEY_Escape
-          @dialog.destroy; true
+          @dialog.destroy
+          true
         end
       end
 
@@ -130,7 +140,7 @@ module Itapi
       end
 
       vbox.pack_start(entry, expand: false, fill: false, padding: 0)
-      vbox.pack_start(scroll, expand: true,  fill: true,  padding: 0)
+      vbox.pack_start(scroll, expand: true, fill: true, padding: 0)
 
       @dialog.add(vbox)
       @dialog.show_all
@@ -175,7 +185,7 @@ module Itapi
     end
 
     def first_visible(list)
-      list.children.find { |r| r.visible? }
+      list.children.find(&:visible?)
     end
 
     def move_selection(list, dir)
@@ -190,6 +200,7 @@ module Itapi
     def activate_selected(list)
       row = list.selected_row || first_visible(list)
       return unless row
+
       cmd = row.instance_variable_get(:@cmd)
       @dialog.destroy
       cmd[:action].call

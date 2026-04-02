@@ -14,21 +14,21 @@ module Itapi
     DUMMY = "//itapi-dummy//"
 
     ICON_MAP = {
-      ".rb"    => "💎", ".py"    => "🐍", ".js"   => "JS",  ".ts"   => "TS",
-      ".jsx"   => "⚛",  ".tsx"   => "⚛",  ".html" => "🌐",  ".htm"  => "🌐",
-      ".css"   => "🎨", ".scss"  => "🎨", ".json" => "{}",  ".yml"  => "⚙",
-      ".yaml"  => "⚙",  ".md"    => "✎",  ".txt"  => "✎",   ".sh"   => "⚙",
-      ".bash"  => "⚙",  ".c"     => "C",  ".cpp"  => "C+",  ".h"    => "H",
-      ".rs"    => "🦀", ".go"    => "GO", ".java" => "☕",  ".kt"   => "KT",
-      ".swift" => "SW", ".lua"   => "LU", ".toml" => "⚙",   ".xml"  => "XM",
-      ".sql"   => "SQ", ".lock"  => "🔒", ".png"  => "🖼",  ".jpg"  => "🖼",
-      ".jpeg"  => "🖼", ".gif"   => "🖼", ".svg"  => "🖼",  ".pdf"  => "📄",
+      ".rb" => "💎", ".py" => "🐍", ".js" => "JS", ".ts" => "TS",
+      ".jsx" => "⚛", ".tsx" => "⚛", ".html" => "🌐", ".htm" => "🌐",
+      ".css" => "🎨", ".scss" => "🎨", ".json" => "{}", ".yml" => "⚙",
+      ".yaml" => "⚙",  ".md"    => "✎",  ".txt"  => "✎",   ".sh"   => "⚙",
+      ".bash" => "⚙",  ".c"     => "C",  ".cpp"  => "C+",  ".h"    => "H",
+      ".rs" => "🦀", ".go" => "GO", ".java" => "☕", ".kt" => "KT",
+      ".swift" => "SW", ".lua" => "LU", ".toml" => "⚙", ".xml" => "XM",
+      ".sql" => "SQ", ".lock" => "🔒", ".png" => "🖼", ".jpg" => "🖼",
+      ".jpeg" => "🖼", ".gif" => "🖼", ".svg" => "🖼", ".pdf" => "📄"
     }.freeze
 
     IGNORED = Set.new(%w[
-      .git .svn .hg node_modules vendor .bundle __pycache__
-      .cache dist build AppDir .sass-cache coverage tmp log
-    ]).freeze
+                        .git .svn .hg node_modules vendor .bundle __pycache__
+                        .cache dist build AppDir .sass-cache coverage tmp log
+                      ]).freeze
 
     attr_reader :widget
 
@@ -43,6 +43,7 @@ module Itapi
     def set_root(path)
       dir = File.directory?(path) ? path : File.dirname(path)
       return if dir == @root_path
+
       @root_path = dir
       populate
     end
@@ -65,7 +66,7 @@ module Itapi
       @store = Gtk::TreeStore.new(String, String, String)
 
       @tree_view = Gtk::TreeView.new(@store)
-      @tree_view.headers_visible  = false
+      @tree_view.headers_visible = false
       @tree_view.enable_tree_lines = true
       @tree_view.style_context.add_class("file-tree")
 
@@ -104,11 +105,21 @@ module Itapi
         end
       end
 
-      # Open file on double-click or Enter
-      @tree_view.signal_connect("row-activated") do |_tv, tp, _col|
+      # Double-click / Enter: expand/collapse dirs, open files
+      @tree_view.signal_connect("row-activated") do |tv, tp, _col|
         iter = @store.get_iter(tp)
         full = iter&.get_value(COL_PATH)
-        @window.open_file(full) if full && full != DUMMY && File.file?(full)
+        next unless full && full != DUMMY
+
+        if File.directory?(full)
+          if tv.row_expanded?(tp)
+            tv.collapse_row(tp)
+          else
+            tv.expand_row(tp, false)
+          end
+        elsif File.file?(full)
+          @window.open_file(full)
+        end
       end
 
       sw = Gtk::ScrolledWindow.new
@@ -122,7 +133,23 @@ module Itapi
     def populate
       @store.clear
       return unless @root_path && File.directory?(@root_path)
+
       add_dir(@root_path, nil)
+      expand_top_level
+    end
+
+    # Expand every top-level directory so the project is open by default.
+    def expand_top_level
+      iter = @store.iter_first
+      return unless iter
+
+      idx = 0
+      loop do
+        full = iter.get_value(COL_PATH)
+        @tree_view.expand_row(Gtk::TreePath.new(idx.to_s), false) if full && full != DUMMY && File.directory?(full)
+        idx += 1
+        break unless iter.next!
+      end
     end
 
     def add_dir(dir_path, parent_iter)

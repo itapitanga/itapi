@@ -25,7 +25,7 @@ module Itapi
     attr_reader :tab_manager, :find_bar
 
     def initialize(app)
-      super(app)
+      super
       set_default_size(1200, 800)
       set_position(:center)
 
@@ -73,10 +73,10 @@ module Itapi
       dot  = fm&.modified? ? " ●" : ""
       self.title = "#{APP_NAME} — #{name}#{dot}"
       update_breadcrumbs(path)
-      if path
-        root = find_project_root(path) || File.dirname(path)
-        @file_tree.set_root(root)
-      end
+      return unless path
+
+      root = find_project_root(path) || File.dirname(path)
+      @file_tree.set_root(root)
     end
 
     def update_status_bar
@@ -89,7 +89,7 @@ module Itapi
       col   = iter.line_offset + 1
       lang  = editor.current_language || "Plain Text"
       total = buf.line_count
-      pct   = total > 0 ? ((iter.line * 100.0) / total).round : 0
+      pct   = total.positive? ? ((iter.line * 100.0) / total).round : 0
 
       @pos_label&.text = "  Ln #{line}, Col #{col}  "
       @lang_btn&.label = "  #{lang}  "
@@ -109,6 +109,7 @@ module Itapi
       # Jump to line after the file is loaded (buffer is ready)
       editor = @tab_manager.current_editor
       return unless editor
+
       GLib::Idle.add do
         jump_to_line(editor, line)
         false
@@ -148,6 +149,7 @@ module Itapi
     def open_directory(path)
       dir = File.expand_path(path)
       return unless File.directory?(dir)
+
       @file_tree.set_root(dir)
       root = find_project_root(dir) || dir
       @breadcrumb_label&.text = File.basename(root)
@@ -159,7 +161,7 @@ module Itapi
       refresh_git_gutter(editor, path)
       client = lsp_client_for_editor(editor, path)
       client&.did_save(path)
-    rescue => e
+    rescue StandardError
       nil
     end
 
@@ -169,6 +171,7 @@ module Itapi
         client.definition(path, line, col) do |locations|
           loc = locations&.first
           next unless loc
+
           target = uri_to_path(loc[:uri])
           open_file_at_line(target, loc[:line] + 1) if target && File.exist?(target)
         end
@@ -208,9 +211,9 @@ module Itapi
       lang  = editor.current_language
       root  = find_project_root(path) || File.dirname(path)
 
-      client = @lsp_manager.client_for(lang, root) { |type, params|
+      client = @lsp_manager.client_for(lang, root) do |type, params|
         handle_lsp_notification(editor, type, params)
-      }
+      end
       return unless client
 
       ac = autocomplete_for(editor)
@@ -218,12 +221,13 @@ module Itapi
         items = extract_completion_items(result)
         ac.show(items) unless items.empty?
       end
-    rescue => e
+    rescue StandardError
       # Non-fatal
     end
 
     def close_app
       return destroy unless @tab_manager.any_modified?
+
       destroy if @tab_manager.close_all_for_quit
     end
 
@@ -253,6 +257,7 @@ module Itapi
 
     def connect_cursor_signal(editor)
       return unless editor
+
       editor.buffer.signal_connect("notify::cursor-position") do
         update_status_bar
         # Trigger git blame for current line (debounced)
@@ -268,8 +273,13 @@ module Itapi
 
     def refresh_git_gutter(editor, path)
       return unless editor
+
       gutter = @git_gutters[editor.object_id] ||= GitGutter.new(editor)
-      Thread.new { gutter.refresh(path) } rescue nil
+      begin
+        Thread.new { gutter.refresh(path) }
+      rescue StandardError
+        nil
+      end
     end
 
     # ── Git blame ─────────────────────────────────────────────────────────────
@@ -286,26 +296,29 @@ module Itapi
 
     def notify_lsp_did_open(editor, path)
       return unless editor && path
+
       lang  = editor.current_language
       root  = find_project_root(path) || File.dirname(path)
-      client = @lsp_manager.client_for(lang, root) { |type, params|
+      client = @lsp_manager.client_for(lang, root) do |type, params|
         handle_lsp_notification(editor, type, params)
-      }
+      end
       return unless client
+
       text = editor.buffer.text
       client.did_open(path, text)
-    rescue => e
+    rescue StandardError
       nil
     end
 
     def handle_lsp_notification(editor, type, params)
       return unless editor
+
       case type
       when :diagnostics
         diag_list = params&.dig("diagnostics") || []
         diagnostics_for(editor).apply(diag_list)
       end
-    rescue => e
+    rescue StandardError
       nil
     end
 
@@ -320,10 +333,10 @@ module Itapi
     def lsp_client_for_editor(editor, path)
       lang = editor&.current_language
       root = find_project_root(path) || File.dirname(path)
-      @lsp_manager.client_for(lang, root) { |type, params|
+      @lsp_manager.client_for(lang, root) do |type, params|
         handle_lsp_notification(editor, type, params)
-      }
-    rescue => e
+      end
+    rescue StandardError
       nil
     end
 
@@ -335,8 +348,8 @@ module Itapi
               end
       items.map do |item|
         {
-          label:       item["label"] || item[:label] || "",
-          kind:        item["kind"]  || item[:kind],
+          label: item["label"] || item[:label] || "",
+          kind: item["kind"] || item[:kind],
           insert_text: item["insertText"] || item[:insert_text] || item["label"] || item[:label]
         }
       end
@@ -350,7 +363,7 @@ module Itapi
       iter  = buf.get_iter_at(line: ln, line_offset: 0)
       buf.place_cursor(iter)
       editor.view.scroll_to_iter(iter, 0.1, true, 0.0, 0.3)
-    rescue => e
+    rescue StandardError
       nil
     end
 
@@ -379,6 +392,7 @@ module Itapi
     def init_sidebar_from_cwd
       root = find_project_root(Dir.pwd)
       return unless root
+
       @file_tree.set_root(root)
     end
 
@@ -386,8 +400,10 @@ module Itapi
       dir = File.directory?(path) ? path : File.dirname(path)
       loop do
         return dir if File.exist?(File.join(dir, ".git"))
+
         parent = File.dirname(dir)
         break if parent == dir
+
         dir = parent
       end
       nil
@@ -400,20 +416,23 @@ module Itapi
       editor = @tab_manager.current_editor
       path   = @tab_manager.current_file_manager&.current_path
       return unless editor && path
+
       buf  = editor.buffer
       iter = buf.get_iter_at(offset: buf.cursor_position)
       client = lsp_client_for_editor(editor, path)
       return unless client
+
       yield client, path, iter.line, iter.line_offset
-    rescue => _e
+    rescue StandardError => _e
       nil
     end
 
     # Convert a file:// URI back to a local path.
     def uri_to_path(uri)
       return nil unless uri&.start_with?("file://")
+
       URI.decode_www_form_component(uri.sub("file://", ""))
-    rescue
+    rescue StandardError
       nil
     end
 
@@ -435,13 +454,16 @@ module Itapi
       locations.each do |loc|
         target = uri_to_path(loc[:uri])
         next unless target
+
         row  = Gtk::ListBoxRow.new
         row.style_context.add_class("palette-row")
         row.instance_variable_set(:@loc_data, loc.merge(path: target))
 
-        box  = Gtk::Box.new(:horizontal, 8)
-        box.margin_start = 12; box.margin_end = 12
-        box.margin_top = 4;    box.margin_bottom = 4
+        box = Gtk::Box.new(:horizontal, 8)
+        box.margin_start = 12
+        box.margin_end = 12
+        box.margin_top = 4
+        box.margin_bottom = 4
 
         fname = Gtk::Label.new(File.basename(target))
         fname.xalign = 0.0
@@ -451,8 +473,8 @@ module Itapi
         info.xalign = 1.0
         info.style_context.add_class("finder-dir")
 
-        box.pack_start(fname, expand: true,  fill: true,  padding: 0)
-        box.pack_end(info,   expand: false, fill: false, padding: 0)
+        box.pack_start(fname, expand: true, fill: true, padding: 0)
+        box.pack_end(info, expand: false, fill: false, padding: 0)
         row.add(box)
         list.add(row)
       end
@@ -474,7 +496,7 @@ module Itapi
       dialog.add(sw)
       dialog.show_all
       list.select_row(list.get_row_at_index(0))
-    rescue => _e
+    rescue StandardError => _e
       nil
     end
 
@@ -509,8 +531,15 @@ module Itapi
       popover.show_all
 
       # Auto-dismiss after 6 seconds
-      GLib::Timeout.add(6000) { popover.destroy rescue nil; false }
-    rescue => _e
+      GLib::Timeout.add(6000) do
+        begin
+          popover.destroy
+        rescue StandardError
+          nil
+        end
+        false
+      end
+    rescue StandardError => _e
       nil
     end
 
@@ -518,6 +547,7 @@ module Itapi
 
     def build_minimap
       return nil unless defined?(GtkSource::Map)
+
       map = GtkSource::Map.new
       map.set_size_request(100, -1)
       map

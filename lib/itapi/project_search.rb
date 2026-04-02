@@ -34,8 +34,10 @@ module Itapi
       home = File.expand_path("~")
       loop do
         return candidate if File.exist?(File.join(candidate, ".git"))
+
         parent = File.dirname(candidate)
         break if parent == candidate || candidate == home || candidate == "/"
+
         candidate = parent
       end
       dir
@@ -51,12 +53,12 @@ module Itapi
       else
         run_grep(query)
       end
-    rescue => e
+    rescue StandardError
       []
     end
 
     def ripgrep_available?
-      @_rg_available ||= system("which rg > /dev/null 2>&1")
+      @ripgrep_available ||= system("which rg > /dev/null 2>&1")
     end
 
     def run_ripgrep(query)
@@ -66,7 +68,7 @@ module Itapi
         query, @root
       )
       parse_vimgrep(out)
-    rescue => e
+    rescue StandardError
       []
     end
 
@@ -77,7 +79,7 @@ module Itapi
         query, @root
       )
       parse_grep(out)
-    rescue => e
+    rescue StandardError
       []
     end
 
@@ -96,7 +98,7 @@ module Itapi
         lineno = parts[1].to_i
         text   = parts[3].strip
 
-        next if lineno == 0
+        next if lineno.zero?
         next unless File.exist?(file)
 
         rel = file.start_with?("#{@root}/") ? file[(@root.length + 1)..] : file
@@ -114,6 +116,7 @@ module Itapi
         # Split on first two colons
         colon1 = line.index(":")
         next unless colon1
+
         colon2 = line.index(":", colon1 + 1)
         next unless colon2
 
@@ -121,7 +124,7 @@ module Itapi
         lineno = line[(colon1 + 1)...colon2].to_i
         text   = line[(colon2 + 1)..].chomp.strip
 
-        next if lineno == 0
+        next if lineno.zero?
         next unless File.exist?(file)
 
         rel = file.start_with?("#{@root}/") ? file[(@root.length + 1)..] : file
@@ -140,7 +143,7 @@ module Itapi
       @dialog.transient_for = @window
       @dialog.modal = true
       @dialog.skip_taskbar_hint = true
-      @dialog.skip_pager_hint  = true
+      @dialog.skip_pager_hint = true
       @dialog.style_context.add_class("palette-window")
 
       vbox = Gtk::Box.new(:vertical, 0)
@@ -192,13 +195,17 @@ module Itapi
       @entry.signal_connect("key-press-event") do |_, event|
         case Gdk::Keyval.to_lower(event.keyval)
         when Gdk::Keyval::KEY_Down
-          move_selection(:down); true
+          move_selection(:down)
+          true
         when Gdk::Keyval::KEY_Up
-          move_selection(:up); true
+          move_selection(:up)
+          true
         when Gdk::Keyval::KEY_Return, Gdk::Keyval::KEY_KP_Enter
-          open_selected; true
+          open_selected
+          true
         when Gdk::Keyval::KEY_Escape
-          @dialog.destroy; true
+          @dialog.destroy
+          true
         end
       end
 
@@ -245,7 +252,7 @@ module Itapi
         @count_label.text = "No results"
       else
         suffix = results.length >= MAX_RESULTS ? " (limited)" : ""
-        @count_label.text = "#{results.length} result#{results.length == 1 ? '' : 's'}#{suffix}"
+        @count_label.text = "#{results.length} result#{"s" unless results.length == 1}#{suffix}"
       end
 
       results.each do |result|
@@ -289,7 +296,7 @@ module Itapi
       dir_lbl.style_context.add_class("finder-dir")
 
       # Context text on third line
-      ctx_lbl = Gtk::Label.new(result[:text].length > 80 ? result[:text][0..79] + "…" : result[:text])
+      ctx_lbl = Gtk::Label.new(result[:text].length > 80 ? "#{result[:text][0..79]}…" : result[:text])
       ctx_lbl.xalign = 0.0
       ctx_lbl.style_context.add_class("search-result-text")
 
@@ -315,8 +322,10 @@ module Itapi
 
     def open_row(row)
       return unless row
+
       result = row.instance_variable_get(:@search_result)
       return unless result
+
       @dialog.destroy
       @window.open_file_at_line(result[:file], result[:line])
     end

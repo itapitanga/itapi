@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require_relative "lib/itapi/version"
 
 Gem::Specification.new do |spec|
@@ -24,7 +26,7 @@ Gem::Specification.new do |spec|
   spec.bindir        = "bin"
   spec.executables   = ["itapi"]
 
-  spec.add_dependency "gtk3",          "~> 4.3"
-  spec.add_dependency "gtksourceview3","~> 4.3"
-  spec.add_dependency "vte3",          "~> 4.3"
+  spec.add_dependency "gtk3", "~> 4.3"
+  spec.add_dependency "gtksourceview3", "~> 4.3"
+  spec.add_dependency "vte3", "~> 4.3"
 end

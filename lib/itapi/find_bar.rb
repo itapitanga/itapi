@@ -24,9 +24,7 @@ module Itapi
     def show_for(editor)
       set_editor(editor)
       prefill = selected_text(editor)
-      if prefill && !prefill.empty?
-        @search_entry.text = prefill
-      end
+      @search_entry.text = prefill if prefill && !prefill.empty?
       @widget.visible = true
       @search_entry.grab_focus
       update_search
@@ -61,10 +59,12 @@ module Itapi
       @search_entry.signal_connect("activate")     { find_next }
       @search_entry.signal_connect("key-press-event") do |_, event|
         case Gdk::Keyval.to_lower(event.keyval)
-        when Gdk::Keyval::KEY_Escape then hide; true
+        when Gdk::Keyval::KEY_Escape then hide
+                                          true
         when Gdk::Keyval::KEY_Return
           if event.state.shift_mask?
-            find_prev; true
+            find_prev
+            true
           end
         end
       end
@@ -127,6 +127,7 @@ module Itapi
     def rebuild_context
       @context&.highlight = false
       return unless @current_editor
+
       @context = GtkSource::SearchContext.new(@current_editor.buffer, @settings)
       @context.highlight = @widget.visible?
       update_count_label
@@ -134,6 +135,7 @@ module Itapi
 
     def update_search
       return unless @context
+
       @settings.search_text = @search_entry.text
       @context.highlight    = @widget.visible? && !@search_entry.text.empty?
 
@@ -146,19 +148,24 @@ module Itapi
         @search_entry.style_context.remove_class("find-no-match")
       else
         GLib::Idle.add do
-          count = @context&.occurrences_count rescue -1
-          if count == 0
+          count = begin
+            @context&.occurrences_count
+          rescue StandardError
+            -1
+          end
+          if count.zero?
             @search_entry.style_context.add_class("find-no-match")
           else
             @search_entry.style_context.remove_class("find-no-match")
           end
-          false  # run once
+          false # run once
         end
       end
     end
 
     def find_next(from_cursor: false)
       return unless @context && @current_editor
+
       buf  = @current_editor.buffer
       iter = if from_cursor
                buf.get_iter_at(offset: buf.cursor_position)
@@ -168,7 +175,11 @@ module Itapi
                sel_end || buf.get_iter_at(offset: buf.cursor_position)
              end
 
-      result = @context.forward(iter) rescue nil
+      result = begin
+        @context.forward(iter)
+      rescue StandardError
+        nil
+      end
       return unless result.is_a?(Array) && result[0]
 
       _, m_start, m_end = result
@@ -179,11 +190,16 @@ module Itapi
 
     def find_prev
       return unless @context && @current_editor
-      buf  = @current_editor.buffer
+
+      buf = @current_editor.buffer
       sel_start, = selection_bounds(buf)
       iter = sel_start || buf.get_iter_at(offset: buf.cursor_position)
 
-      result = @context.backward(iter) rescue nil
+      result = begin
+        @context.backward(iter)
+      rescue StandardError
+        nil
+      end
       return unless result.is_a?(Array) && result[0]
 
       _, m_start, m_end = result
@@ -194,26 +210,41 @@ module Itapi
 
     def replace_next
       return unless @context && @current_editor
+
       buf = @current_editor.buffer
       sel_start, sel_end = selection_bounds(buf)
       if sel_start && sel_end
-        @context.replace(sel_start, sel_end, @replace_entry.text) rescue nil
+        begin
+          @context.replace(sel_start, sel_end, @replace_entry.text)
+        rescue StandardError
+          nil
+        end
       end
       find_next
     end
 
     def replace_all
       return unless @context
-      count = @context.replace_all(@replace_entry.text) rescue 0
+
+      count = begin
+        @context.replace_all(@replace_entry.text)
+      rescue StandardError
+        0
+      end
       update_count_label
       count
     end
 
     def update_count_label
       return unless @context
+
       GLib::Idle.add do
-        count = @context&.occurrences_count rescue -1
-        @count_label.text = count >= 0 ? "#{count} match#{count == 1 ? "" : "es"}" : ""
+        count = begin
+          @context&.occurrences_count
+        rescue StandardError
+          -1
+        end
+        @count_label.text = count >= 0 ? "#{count} match#{"es" unless count == 1}" : ""
         false
       end
     end
@@ -222,17 +253,19 @@ module Itapi
       bounds = buf.selection_bounds
       # Ruby-GNOME returns [start_iter, end_iter] when there's a selection
       bounds.length >= 2 ? [bounds[0], bounds[1]] : [nil, nil]
-    rescue
+    rescue StandardError
       [nil, nil]
     end
 
     def selected_text(editor)
       return nil unless editor
+
       buf = editor.buffer
       s, e = selection_bounds(buf)
       return nil unless s && e
+
       buf.get_text(s, e, false)
-    rescue
+    rescue StandardError
       nil
     end
   end

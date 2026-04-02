@@ -5,15 +5,16 @@ require "fileutils"
 
 module Itapi
   module RecentFiles
-    MAX       = 20
+    MAX = 20
     CONFIG_DIR = File.expand_path("~/.config/itapi")
-    PATH      = File.join(CONFIG_DIR, "recent_files.json")
+    PATH = File.join(CONFIG_DIR, "recent_files.json")
 
     def self.all
       return [] unless File.exist?(PATH)
+
       paths = JSON.parse(File.read(PATH))
       paths.select { |p| File.exist?(p) }
-    rescue
+    rescue StandardError
       []
     end
 
@@ -27,7 +28,7 @@ module Itapi
       tmp = "#{PATH}.tmp"
       File.write(tmp, JSON.generate(list))
       File.rename(tmp, PATH)
-    rescue
+    rescue StandardError
       # Non-critical — never crash the app over recent files
     end
   end

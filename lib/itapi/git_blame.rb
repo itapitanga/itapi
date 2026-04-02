@@ -34,7 +34,7 @@ module Itapi
       @timer_id = GLib::Timeout.add(DEBOUNCE_MS) do
         @timer_id = nil
         run_blame_async(@current_path, @current_line)
-        false  # Don't repeat
+        false # Don't repeat
       end
     end
 
@@ -47,10 +47,10 @@ module Itapi
     private
 
     def cancel_timer
-      if @timer_id
-        GLib::Source.remove(@timer_id)
-        @timer_id = nil
-      end
+      return unless @timer_id
+
+      GLib::Source.remove(@timer_id)
+      @timer_id = nil
     end
 
     def run_blame_async(file_path, line_number)
@@ -64,7 +64,7 @@ module Itapi
           false
         end
       end
-    rescue => e
+    rescue StandardError
       # Thread creation failure is non-fatal
     end
 
@@ -86,7 +86,11 @@ module Itapi
           author = ln[7..].strip
         elsif ln.start_with?("author-time ")
           ts   = ln[12..].strip.to_i
-          date = Time.at(ts).strftime("%Y-%m-%d") rescue nil
+          date = begin
+            Time.at(ts).strftime("%Y-%m-%d")
+          rescue StandardError
+            nil
+          end
         end
         break if author && date
       end
@@ -96,7 +100,7 @@ module Itapi
       else
         ""
       end
-    rescue => e
+    rescue StandardError
       ""
     end
   end

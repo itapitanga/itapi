@@ -58,15 +58,13 @@ module Itapi
     def new_tab(path: nil)
       editor = Editor.new
       editor.set_font_size(@default_font_size) if @default_font_size
-      entry  = TabEntry.new(editor: editor, file_manager: nil, name_label: nil)
+      entry = TabEntry.new(editor: editor, file_manager: nil, name_label: nil)
 
       # The lambda captures `entry` — safe because modified-changed fires only
       # after the user types, by which time entry.file_manager is already set.
       on_modified = lambda do
         update_entry_label(entry)
-        if entry == current_entry
-          @window.update_title
-        end
+        @window.update_title if entry == current_entry
       end
 
       on_saved = lambda do |path|
@@ -75,9 +73,9 @@ module Itapi
 
       fm = FileManager.new(
         @window, editor,
-        on_modified:   on_modified,
-        on_saved:      on_saved,
-        recent_files:  RecentFiles
+        on_modified: on_modified,
+        on_saved: on_saved,
+        recent_files: RecentFiles
       )
       entry.file_manager = fm
 
@@ -108,7 +106,7 @@ module Itapi
         result = confirm_close_dialog(entry)
         case result
         when :save    then return unless entry.file_manager.save_file
-        when :discard then # continue
+        when :discard # continue
         when :cancel  then return
         end
       end
@@ -129,9 +127,9 @@ module Itapi
       if modified.size == 1
         result = confirm_close_dialog(modified.first)
         case result
-        when :save    then return modified.first.file_manager.save_file
-        when :discard then return true
-        when :cancel  then return false
+        when :save    then modified.first.file_manager.save_file
+        when :discard then true
+        when :cancel  then false
         end
       else
         result = confirm_close_all_dialog(modified.size)
@@ -200,6 +198,7 @@ module Itapi
 
     def update_entry_label(entry)
       return unless entry&.name_label
+
       fm   = entry.file_manager
       name = fm&.current_path ? File.basename(fm.current_path) : "untitled"
       dot  = fm&.modified? ? " ●" : ""
@@ -234,9 +233,9 @@ module Itapi
         message: "Save #{count} modified files before closing?"
       )
       dialog.secondary_text = "Your changes will be lost if you don't save."
-      dialog.add_button("Discard All",  :reject)
+      dialog.add_button("Discard All", :reject)
       dialog.add_button(Gtk::Stock::CANCEL, :cancel)
-      dialog.add_button("Save All",     :accept)
+      dialog.add_button("Save All", :accept)
       dialog.default_response = :accept
       result = case dialog.run
                when :accept then :save_all

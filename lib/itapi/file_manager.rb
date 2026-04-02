@@ -32,12 +32,23 @@ module Itapi
       end
       return false unless path
 
+      # Read as binary first to detect null bytes (images, compiled files, etc.)
       begin
-        content = File.read(path, encoding: "UTF-8")
-      rescue => e
+        raw = File.binread(path)
+      rescue StandardError => e
         error_dialog("Cannot open file", e.message)
         return false
       end
+
+      if raw.include?("\x00")
+        error_dialog("Cannot open binary file",
+                     "\"#{File.basename(path)}\" is a binary file and cannot be opened as text.")
+        return false
+      end
+
+      content = raw.force_encoding("UTF-8")
+      content = content.encode("UTF-8", invalid: :replace, undef: :replace, replace: "?") \
+        unless content.valid_encoding?
 
       @editor.buffer.begin_not_undoable_action
       @editor.buffer.text = content
@@ -54,6 +65,7 @@ module Itapi
 
     def save_file
       return save_as if @current_path.nil?
+
       write_to_disk(@current_path)
     end
 
@@ -73,7 +85,7 @@ module Itapi
       if modified?
         case confirm_save_dialog
         when :save    then return false unless save_file
-        when :discard then # continue
+        when :discard # continue
         when :cancel  then return false
         end
       end
@@ -100,16 +112,16 @@ module Itapi
       @window.update_title
       @on_saved&.call(path)
       true
-    rescue => e
+    rescue StandardError => e
       error_dialog("Cannot save file", e.message)
       false
     end
 
     def file_chooser_open(start_dir: nil)
       dialog = Gtk::FileChooserDialog.new(
-        title:   "Open File",
-        parent:  @window,
-        action:  :open,
+        title: "Open File",
+        parent: @window,
+        action: :open,
         buttons: [[Gtk::Stock::CANCEL, :cancel], [Gtk::Stock::OPEN, :accept]]
       )
       dialog.set_current_folder(start_dir) if start_dir
@@ -121,9 +133,9 @@ module Itapi
 
     def file_chooser_save
       dialog = Gtk::FileChooserDialog.new(
-        title:   "Save File As",
-        parent:  @window,
-        action:  :save,
+        title: "Save File As",
+        parent: @window,
+        action: :save,
         buttons: [[Gtk::Stock::CANCEL, :cancel], [Gtk::Stock::SAVE, :accept]]
       )
       dialog.do_overwrite_confirmation = true
@@ -144,9 +156,9 @@ module Itapi
     def confirm_save_dialog
       name = @current_path ? File.basename(@current_path) : "untitled"
       dialog = Gtk::MessageDialog.new(
-        parent:  @window,
-        flags:   :destroy_with_parent,
-        type:    :warning,
+        parent: @window,
+        flags: :destroy_with_parent,
+        type: :warning,
         buttons: :none,
         message: "Save changes to \u201c#{name}\u201d before closing?"
       )
@@ -166,8 +178,8 @@ module Itapi
 
     def error_dialog(title, message)
       dialog = Gtk::MessageDialog.new(
-        parent:  @window, flags: :destroy_with_parent,
-        type:    :error,  buttons: :close, message: title
+        parent: @window, flags: :destroy_with_parent,
+        type: :error, buttons: :close, message: title
       )
       dialog.secondary_text = message
       dialog.run
