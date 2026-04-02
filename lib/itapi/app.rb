@@ -16,7 +16,13 @@ module Itapi
 
       app.signal_connect("activate") do
         window = Itapi::Window.new(app)
-        window.open_file(file_path) if file_path
+        if file_path
+          if File.directory?(file_path)
+            window.open_directory(File.expand_path(file_path))
+          else
+            window.open_file(file_path)
+          end
+        end
         window.show_all
       end
 

@@ -8,8 +8,10 @@ module Itapi
     COL_NAME = 1
     COL_PATH = 2
 
-    # Sentinel value stored in dummy children so we can detect unexpanded dirs
-    DUMMY = "\x00"
+    # Sentinel value stored in dummy children so we can detect unexpanded dirs.
+    # Must not be a valid filesystem path — two consecutive NUL-free separators
+    # make this impossible to exist on any real filesystem.
+    DUMMY = "//itapi-dummy//"
 
     ICON_MAP = {
       ".rb"    => "💎", ".py"    => "🐍", ".js"   => "JS",  ".ts"   => "TS",

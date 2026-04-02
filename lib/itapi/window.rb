@@ -59,6 +59,9 @@ module Itapi
 
       update_title
       update_status_bar
+
+      # Auto-populate sidebar if launched from inside a project directory
+      init_sidebar_from_cwd
     end
 
     # ── Public interface ──────────────────────────────────────────────────────
@@ -70,7 +73,10 @@ module Itapi
       dot  = fm&.modified? ? " ●" : ""
       self.title = "#{APP_NAME} — #{name}#{dot}"
       update_breadcrumbs(path)
-      @file_tree.set_root(path) if path
+      if path
+        root = find_project_root(path) || File.dirname(path)
+        @file_tree.set_root(root)
+      end
     end
 
     def update_status_bar
@@ -135,6 +141,17 @@ module Itapi
 
     def open_file(path)
       @tab_manager.open_in_current_or_new(path)
+    end
+
+    # Open a directory as project root: populates the sidebar and sets the
+    # window title to the folder name. Does NOT open a file chooser dialog.
+    def open_directory(path)
+      dir = File.expand_path(path)
+      return unless File.directory?(dir)
+      @file_tree.set_root(dir)
+      root = find_project_root(dir) || dir
+      @breadcrumb_label&.text = File.basename(root)
+      self.title = "#{APP_NAME} — #{File.basename(root)}"
     end
 
     # Called by TabManager after a file is saved
@@ -357,6 +374,12 @@ module Itapi
       else
         @breadcrumb_label&.text = File.basename(path)
       end
+    end
+
+    def init_sidebar_from_cwd
+      root = find_project_root(Dir.pwd)
+      return unless root
+      @file_tree.set_root(root)
     end
 
     def find_project_root(path)
