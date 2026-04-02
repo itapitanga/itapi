@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "itapi/app"
+
+# Optional: open a file passed as argument
+file_path = ARGV[0]
+
+Itapi::App.run(file_path)

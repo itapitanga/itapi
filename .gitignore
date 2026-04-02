@@ -1,0 +1,12 @@
+# Build artifacts
+*.AppImage
+packaging/AppDir/
+packaging/appimagetool-*.AppImage
+
+# Bundler
+.bundle/
+
+# OS
+.DS_Store
+Thumbs.db
+/ref

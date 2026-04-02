@@ -1,0 +1,239 @@
+/* itapi — application stylesheet (Phase 2) */
+
+/* ── Editor area ─────────────────────────────────────────────────────────── */
+
+textview,
+textview text {
+  background-color: #1e1e1e;
+  color: #d4d4d4;
+}
+
+textview.view > gutter {
+  background-color: #1e1e1e;
+}
+
+/* ── Tab bar (Gtk::Notebook) ─────────────────────────────────────────────── */
+
+notebook > header {
+  background-color: #252526;
+  border-bottom: 1px solid #1e1e1e;
+  padding: 0;
+}
+
+notebook > header > tabs > tab {
+  background-color: #2d2d2d;
+  color: #888888;
+  padding: 4px 6px;
+  border: none;
+  border-right: 1px solid #1e1e1e;
+  min-height: 0;
+}
+
+notebook > header > tabs > tab:checked {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  border-top: 2px solid #007acc;
+}
+
+notebook > header > tabs > tab:hover:not(:checked) {
+  background-color: #383838;
+  color: #cccccc;
+}
+
+.tab-close-btn {
+  padding: 0;
+  min-width: 16px;
+  min-height: 16px;
+  border: none;
+  background: transparent;
+  color: #888888;
+}
+
+.tab-close-btn:hover {
+  color: #ffffff;
+  background-color: #5a5a5a;
+  border-radius: 3px;
+}
+
+/* ── Header bar ──────────────────────────────────────────────────────────── */
+
+headerbar {
+  background-color: #252526;
+  border-bottom: 1px solid #3c3c3c;
+  color: #cccccc;
+}
+
+headerbar .title,
+headerbar .header-filename {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+headerbar button.suggested-action {
+  background-color: #0e639c;
+  color: #ffffff;
+  border: none;
+}
+
+headerbar button.suggested-action:hover {
+  background-color: #1177bb;
+}
+
+headerbar button {
+  background-color: transparent;
+  color: #cccccc;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+}
+
+headerbar button:hover {
+  background-color: #3c3c3c;
+}
+
+/* ── Status bar ──────────────────────────────────────────────────────────── */
+
+.status-bar {
+  background-color: #007acc;
+  min-height: 24px;
+}
+
+.status-label {
+  color: #ffffff;
+  font-size: 12px;
+  font-family: "Monospace";
+}
+
+/* ── Find bar ────────────────────────────────────────────────────────────── */
+
+.find-bar {
+  background-color: #252526;
+  border-top: 1px solid #3c3c3c;
+  padding: 4px 8px;
+}
+
+.find-bar entry {
+  background-color: #3c3c3c;
+  color: #d4d4d4;
+  border: 1px solid #555555;
+  border-radius: 3px;
+  caret-color: #ffffff;
+}
+
+.find-bar entry:focus {
+  border-color: #007acc;
+}
+
+/* Red tint when no matches found */
+.find-bar entry.find-no-match {
+  background-color: #5c1a1a;
+  border-color: #be1100;
+}
+
+.find-bar button {
+  background-color: transparent;
+  color: #cccccc;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+
+.find-bar button:hover {
+  background-color: #3c3c3c;
+  border-color: #555555;
+}
+
+.find-toggle:checked {
+  background-color: #007acc;
+  color: #ffffff;
+}
+
+.find-count {
+  color: #888888;
+  font-size: 12px;
+  font-family: "Monospace";
+  padding: 0 6px;
+}
+
+/* ── Command palette & file finder ───────────────────────────────────────── */
+
+.palette-window {
+  background-color: #252526;
+  border: 1px solid #454545;
+}
+
+.palette-entry {
+  background-color: #3c3c3c;
+  color: #d4d4d4;
+  border: 1px solid #007acc;
+  border-radius: 3px;
+  font-size: 14px;
+  caret-color: #ffffff;
+}
+
+.palette-list {
+  background-color: #252526;
+}
+
+.palette-row {
+  background-color: transparent;
+  color: #cccccc;
+  border-bottom: 1px solid #2d2d2d;
+}
+
+.palette-row:selected,
+.palette-row:focus {
+  background-color: #094771;
+  color: #ffffff;
+}
+
+.palette-row:hover:not(:selected) {
+  background-color: #2a2d2e;
+}
+
+.palette-keys {
+  color: #888888;
+  font-size: 12px;
+  font-family: "Monospace";
+}
+
+/* File finder specific */
+.finder-root-label {
+  color: #888888;
+  font-size: 11px;
+  font-family: "Monospace";
+}
+
+.finder-filename {
+  color: #e2e2e2;
+  font-size: 13px;
+}
+
+.finder-dir {
+  color: #888888;
+  font-size: 11px;
+  font-family: "Monospace";
+}
+
+/* ── Scrollbars ──────────────────────────────────────────────────────────── */
+
+scrollbar {
+  background-color: #1e1e1e;
+}
+
+scrollbar slider {
+  background-color: #424242;
+  border-radius: 4px;
+  min-width: 6px;
+  min-height: 6px;
+}
+
+scrollbar slider:hover {
+  background-color: #555555;
+}
+
+/* ── Selection ───────────────────────────────────────────────────────────── */
+
+textview text selection {
+  background-color: #264f78;
+  color: inherit;
+}

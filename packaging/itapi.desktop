@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=itapi
+Comment=Lightweight text editor
+Exec=itapi %F
+Icon=itapi
+Type=Application
+Categories=TextEditor;Utility;
+MimeType=text/plain;text/x-ruby;text/x-python;text/x-csrc;text/x-chdr;text/html;text/css;application/json;application/xml;
+StartupNotify=true
+StartupWMClass=itapi
+Keywords=editor;text;code;

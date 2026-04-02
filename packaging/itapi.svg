@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Background rounded square -->
+  <rect width="256" height="256" rx="48" ry="48" fill="#1e1e1e"/>
+  <!-- Editor lines (code representation) -->
+  <rect x="48" y="72"  width="120" height="12" rx="6" fill="#007acc"/>
+  <rect x="48" y="96"  width="96"  height="12" rx="6" fill="#569cd6"/>
+  <rect x="48" y="120" width="140" height="12" rx="6" fill="#569cd6"/>
+  <rect x="48" y="144" width="80"  height="12" rx="6" fill="#4ec9b0"/>
+  <rect x="48" y="168" width="112" height="12" rx="6" fill="#569cd6"/>
+  <!-- Cursor blink indicator -->
+  <rect x="176" y="120" width="4" height="12" rx="2" fill="#ffffff"/>
+</svg>
