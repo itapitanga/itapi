@@ -64,6 +64,9 @@ module Itapi
 
       # Auto-populate sidebar if launched from inside a project directory
       init_sidebar_from_cwd
+
+      # Sidebar is hidden by default — toggled with Ctrl+B or the header button
+      signal_connect("realize") { @file_tree.widget.hide }
     end
 
     # ── Public interface ──────────────────────────────────────────────────────
@@ -101,7 +104,12 @@ module Itapi
     def show_command_palette  = @command_palette.show
     def show_file_finder      = @file_finder.show
     def show_lang_selector    = @lang_selector.show
-    def toggle_sidebar        = @file_tree.toggle
+
+    def toggle_sidebar
+      @file_tree.toggle
+      @sidebar_btn&.set_active(@file_tree.visible?)
+    end
+
     def toggle_terminal       = @terminal_panel.toggle
     def show_project_search   = @project_search.show
 
@@ -559,6 +567,7 @@ module Itapi
       nil
     end
 
+    # rubocop:disable Metrics/AbcSize
     def build_header_bar
       @header_bar = Gtk::HeaderBar.new
       @header_bar.show_close_button = true
@@ -568,7 +577,16 @@ module Itapi
       @breadcrumb_label.ellipsize = :start
       @header_bar.custom_title = @breadcrumb_label
 
-      # Left: Open
+      # Left: Sidebar toggle, then Open
+      @sidebar_btn = Gtk::ToggleButton.new
+      @sidebar_btn.add(Gtk::Label.new("☰"))
+      @sidebar_btn.tooltip_text = "Toggle sidebar (Ctrl+B)"
+      @sidebar_btn.style_context.add_class("sidebar-toggle-btn")
+      @sidebar_btn.signal_connect("toggled") do
+        @file_tree.toggle if @sidebar_btn.active? != @file_tree.visible?
+      end
+      @header_bar.pack_start(@sidebar_btn)
+
       open_btn = Gtk::Button.new(label: "Open")
       open_btn.style_context.add_class("suggested-action")
       open_btn.tooltip_text = "Open file (Ctrl+O)"
@@ -594,6 +612,7 @@ module Itapi
 
       self.titlebar = @header_bar
     end
+    # rubocop:enable Metrics/AbcSize
 
     def build_status_bar
       @status_bar = Gtk::Box.new(:horizontal, 0)
