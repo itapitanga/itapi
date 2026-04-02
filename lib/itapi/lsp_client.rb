@@ -8,6 +8,7 @@ module Itapi
   # JSON-RPC 2.0 Language Server Protocol client.
   # Manages one LSP server process per language.
   # All callbacks are dispatched back to the GTK main loop via GLib::Idle.add.
+  # rubocop:disable Metrics/ClassLength
   class LspClient
     # Map of language name (lowercase) to server command
     SERVERS = {
@@ -365,9 +366,11 @@ module Itapi
       end
     end
   end
+  # rubocop:enable Metrics/ClassLength
 
   # ── LspManager: one client per language, shared across tabs ─────────────────
 
+  # Maintains a pool of LspClient instances, one per language, shared across all tabs.
   class LspManager
     def initialize
       @clients = {}

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Inline find/replace bar using GtkSource::SearchContext.
   class FindBar
     attr_reader :widget
 
@@ -42,6 +43,7 @@ module Itapi
 
     private
 
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def build_widget
       @widget = Gtk::Box.new(:horizontal, 4)
       @widget.style_context.add_class("find-bar")
@@ -116,6 +118,7 @@ module Itapi
       @widget.show_all
       @widget.visible = false
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
     def small_button(label_text)
       btn = Gtk::Button.new(label: label_text)

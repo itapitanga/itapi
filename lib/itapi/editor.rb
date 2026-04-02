@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Wraps a GtkSourceView + GtkSourceBuffer pair with font, theme, and indent helpers.
   class Editor
     FONT_NAME         = "Monospace"
     FONT_SIZE_DEFAULT = 13

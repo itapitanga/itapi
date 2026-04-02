@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Handles open, save, and encoding for a single editor tab.
   class FileManager
     attr_reader :current_path
 

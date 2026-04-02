@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Ctrl+Shift+P command palette — lists all available editor commands.
   class CommandPalette
     def initialize(window, tab_manager, find_bar)
       @window      = window
@@ -18,6 +19,7 @@ module Itapi
     private
 
     # Commands are evaluated lazily (lambdas) so they always use current state.
+    # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     def commands
       tm = @tab_manager
       fb = @find_bar
@@ -59,7 +61,9 @@ module Itapi
         { label: "Application: Quit",          keys: "Ctrl+Q",         action: -> { w.close_app } }
       ]
     end
+    # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def build_dialog
       @dialog = Gtk::Window.new(:toplevel)
       @dialog.title = "Command Palette"
@@ -149,6 +153,7 @@ module Itapi
       list.select_row(list.get_row_at_index(0))
       entry.grab_focus
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
     def build_row(label_text, keys_text)
       row = Gtk::ListBoxRow.new

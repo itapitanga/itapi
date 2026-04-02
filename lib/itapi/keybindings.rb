@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Maps keyboard events to editor actions. All logic is in class-level methods.
   module Keybindings
+    # rubocop:disable Metrics/ParameterLists
     def self.setup(window, tab_manager, find_bar, command_palette, file_finder,
                    terminal_panel = nil, project_search = nil)
       window.signal_connect("key-press-event") do |_widget, event|
@@ -10,6 +12,7 @@ module Itapi
       end
     end
 
+    # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
     def self.handle(event, window, tab_manager, find_bar, command_palette,
                     file_finder, terminal_panel = nil, project_search = nil)
       ctrl  = event.state.control_mask?
@@ -124,6 +127,8 @@ module Itapi
       buf&.redo if buf&.can_redo?
     end
 
+    # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
+    # rubocop:enable Metrics/ParameterLists
     private_class_method :handle, :redo_action
   end
 end

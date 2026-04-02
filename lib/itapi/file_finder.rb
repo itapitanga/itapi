@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Ctrl+P fuzzy file finder — walks the project tree and filters by typed query.
   class FileFinder
     MAX_FILES = 3_000
     IGNORE_DIRS = %w[.git node_modules vendor .bundle packaging/AppDir __pycache__ .svn].freeze
@@ -56,7 +57,7 @@ module Itapi
           scan_dir(base, full, files)
         elsif File.file?(full)
           files << rel
-          return if files.length >= MAX_FILES
+          break if files.length >= MAX_FILES
         end
       end
     rescue Errno::EACCES, Errno::EPERM
@@ -90,6 +91,7 @@ module Itapi
       qi >= q.length ? points : 0
     end
 
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def build_dialog
       @dialog = Gtk::Window.new(:toplevel)
       @dialog.title = "Open File"
@@ -168,7 +170,9 @@ module Itapi
       @dialog.show_all
       entry.grab_focus
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
+    # rubocop:disable Metrics/AbcSize
     def populate_list(query)
       @list.children.each { |c| @list.remove(c) }
 
@@ -210,6 +214,7 @@ module Itapi
       @list.show_all
       @list.select_row(@list.get_row_at_index(0))
     end
+    # rubocop:enable Metrics/AbcSize
 
     def move_selection(dir)
       rows    = @list.children.select(&:visible?)

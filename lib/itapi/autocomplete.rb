@@ -119,6 +119,7 @@ module Itapi
 
     def kind_icon(kind)
       # LSP CompletionItemKind numbers
+      # rubocop:disable Lint/DuplicateBranch
       case kind
       when 2  then "⚙"   # Method
       when 3  then "fn"  # Function
@@ -131,6 +132,7 @@ module Itapi
       when 14 then "\"\"" # Keyword
       else         "·"
       end
+      # rubocop:enable Lint/DuplicateBranch
     end
 
     def position_popover

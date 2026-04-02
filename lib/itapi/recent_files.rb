@@ -4,6 +4,7 @@ require "json"
 require "fileutils"
 
 module Itapi
+  # Persists and retrieves the list of recently opened files (~/.config/itapi/recent_files.json).
   module RecentFiles
     MAX = 20
     CONFIG_DIR = File.expand_path("~/.config/itapi")

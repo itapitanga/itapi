@@ -8,6 +8,7 @@ module Itapi
   # Struct holding all state for a single editor tab.
   TabEntry = Struct.new(:editor, :file_manager, :name_label, keyword_init: true)
 
+  # Manages the GtkNotebook of editor tabs and their associated state.
   class TabManager
     attr_reader :notebook
 

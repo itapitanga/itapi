@@ -19,6 +19,8 @@ require_relative "diagnostics"
 require_relative "project_search"
 
 module Itapi
+  # Main application window. Composes the editor, sidebar, terminal, and all UI panels.
+  # rubocop:disable Metrics/ClassLength
   class Window < Gtk::ApplicationWindow
     APP_NAME = "itapi"
 
@@ -40,10 +42,10 @@ module Itapi
       @terminal_panel   = TerminalPanel.new
       @project_search   = ProjectSearch.new(self, @tab_manager)
       @lsp_manager      = LspManager.new
-      @git_gutters      = {}   # editor object_id => GitGutter
+      @git_gutters      = {}.tap(&:compare_by_identity)   # editor => GitGutter
       @git_blame        = GitBlame.new { |text| on_blame_result(text) }
-      @autocompletes    = {}   # editor object_id => Autocomplete
-      @diagnostics_map  = {}   # editor object_id => Diagnostics
+      @autocompletes    = {}.tap(&:compare_by_identity)   # editor => Autocomplete
+      @diagnostics_map  = {}.tap(&:compare_by_identity)   # editor => Diagnostics
 
       build_header_bar
       build_status_bar
@@ -274,7 +276,7 @@ module Itapi
     def refresh_git_gutter(editor, path)
       return unless editor
 
-      gutter = @git_gutters[editor.object_id] ||= GitGutter.new(editor)
+      gutter = @git_gutters[editor] ||= GitGutter.new(editor)
       begin
         Thread.new { gutter.refresh(path) }
       rescue StandardError
@@ -323,11 +325,11 @@ module Itapi
     end
 
     def autocomplete_for(editor)
-      @autocompletes[editor.object_id] ||= Autocomplete.new(editor.view)
+      @autocompletes[editor] ||= Autocomplete.new(editor.view)
     end
 
     def diagnostics_for(editor)
-      @diagnostics_map[editor.object_id] ||= Diagnostics.new(editor.buffer)
+      @diagnostics_map[editor] ||= Diagnostics.new(editor.buffer)
     end
 
     def lsp_client_for_editor(editor, path)
@@ -359,7 +361,7 @@ module Itapi
     def jump_to_line(editor, line)
       buf   = editor.buffer
       total = buf.line_count
-      ln    = [[line - 1, 0].max, total - 1].min
+      ln    = (line - 1).clamp(0, total - 1)
       iter  = buf.get_iter_at(line: ln, line_offset: 0)
       buf.place_cursor(iter)
       editor.view.scroll_to_iter(iter, 0.1, true, 0.0, 0.3)
@@ -437,6 +439,7 @@ module Itapi
     end
 
     # Show find-references results in a simple modal (reuses palette styling).
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def show_references_panel(locations)
       return if locations.nil? || locations.empty?
 
@@ -499,6 +502,7 @@ module Itapi
     rescue StandardError => _e
       nil
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
     # Show hover docs in a small popover above the cursor.
     def show_hover_popup(text)
@@ -658,4 +662,5 @@ module Itapi
       )
     end
   end
+  # rubocop:enable Metrics/ClassLength
 end

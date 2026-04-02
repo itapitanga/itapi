@@ -7,6 +7,7 @@ require_relative "version"
 require_relative "window"
 
 module Itapi
+  # Entry point: creates the Gtk::Application and opens the initial window.
   module App
     def self.run(file_path = nil)
       # Enable GTK dark theme globally before any widget is created

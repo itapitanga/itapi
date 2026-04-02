@@ -3,6 +3,7 @@
 require "set"
 
 module Itapi
+  # Sidebar file-tree widget backed by a Gtk::TreeStore with lazy directory expansion.
   class FileTree
     COL_ICON = 0
     COL_NAME = 1
@@ -62,6 +63,7 @@ module Itapi
 
     private
 
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize, Metrics/PerceivedComplexity
     def build_widget
       @store = Gtk::TreeStore.new(String, String, String)
 
@@ -129,6 +131,7 @@ module Itapi
       sw.add(@tree_view)
       @widget = sw
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize, Metrics/PerceivedComplexity
 
     def populate
       @store.clear

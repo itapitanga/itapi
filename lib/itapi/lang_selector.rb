@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 module Itapi
+  # Dialog for selecting the syntax-highlighting language of the current buffer.
   class LangSelector
     def initialize(window, tab_manager)
       @window      = window
       @tab_manager = tab_manager
     end
 
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     def show
       editor = @tab_manager.current_editor
       return unless editor
@@ -114,6 +116,7 @@ module Itapi
       search.grab_focus
       dialog.show
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 
     private
 

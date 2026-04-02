@@ -136,6 +136,7 @@ module Itapi
 
     # ── Dialog ─────────────────────────────────────────────────────────────────
 
+    # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
     def build_dialog
       @dialog = Gtk::Window.new(:toplevel)
       @dialog.title = "Search in Project"
@@ -226,6 +227,7 @@ module Itapi
       @dialog.show_all
       @entry.grab_focus
     end
+    # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
     def schedule_search(query)
       if @search_timer
@@ -264,6 +266,7 @@ module Itapi
       @list.select_row(@list.get_row_at_index(0)) unless results.empty?
     end
 
+    # rubocop:disable Metrics/AbcSize
     def build_result_row(result)
       row = Gtk::ListBoxRow.new
       row.style_context.add_class("palette-row")
@@ -307,6 +310,7 @@ module Itapi
       row.add(box)
       row
     end
+    # rubocop:enable Metrics/AbcSize
 
     def move_selection(dir)
       rows    = @list.children.select(&:visible?)

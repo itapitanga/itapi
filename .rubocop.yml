@@ -62,6 +62,18 @@ Metrics/PerceivedComplexity:
 Naming/MethodParameterName:
   MinNameLength: 1
 
+# GTK usa set_*/get_* como convenção de API — não podemos renomear sem quebrar código
+Naming/AccessorMethodName:
+  Enabled: false
+
+# GObject introspection usa nomes como `modified?` mas o RuboCop espera `modified_changed?`
+Naming/PredicateMethod:
+  Enabled: false
+
+# ModuleLength — módulos de keybinding/comandos são longos por design
+Metrics/ModuleLength:
+  Max: 150
+
 # Gemspec
 Gemspec/RequireMFA:
   Enabled: false

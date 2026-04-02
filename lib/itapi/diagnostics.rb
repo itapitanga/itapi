@@ -52,6 +52,7 @@ module Itapi
 
     private
 
+    # rubocop:disable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     def apply_diagnostic(diag)
       range = diag["range"] || diag[:range]
       return unless range
@@ -91,6 +92,7 @@ module Itapi
     rescue StandardError
       # Individual diagnostic failure is non-fatal
     end
+    # rubocop:enable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 
     def ensure_tags
       return if @tags_created
